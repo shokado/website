@@ -90,8 +90,7 @@ Explicit bindless skips the load. The descriptors live in a descriptor heap and 
 
 - Direct3D 12: `ResourceDescriptorHeap` and `SamplerDescriptorHeap` from Shader Model 6.6.
 - Vulkan: `VK_EXT_descriptor_heap`.
-- Metal 4: resource view pools, with IDs contiguous from a `baseResourceID`.
-- OpenGL: nothing like it.
+- Metal and OpenGL: nothing like it yet.
 
 This is the modern way and what new code should use. You'd think a heap would let you put anything in it, the way a Metal argument buffer does. On hardware like NVIDIA's the texture unit reads descriptors from a fixed pool for resources and a smaller one for samplers, and a heap is pretty much that pool handed to you. That's why there are two heaps, why the sampler heap is so small, and why heaps hold nothing but descriptors.
 
@@ -129,7 +128,6 @@ Constant buffer 0 doesn't contain the textures. It contains one `u32`, the slot 
 | --- | --- | --- |
 | Direct3D 12 | `ResourceDescriptorHeap[base + which]` | a root constant |
 | Vulkan | slot `base + which` of `ResourceHeapEXT` | push data |
-| Metal 4 | resource ID `base + which` | the pool's `baseResourceID` |
 
 The rules follow from what a heap is. A heap struct contains only resources or only samplers. It never holds data or sampled textures, and those are joined in the shader from one of each. Only constant buffers can be heaps. Heaps have no length of their own, and the last field of a heap struct can be an array without one, such as `[array; _][texture; 2]f32`. Material tables then grow without compiling the shader again.
 
@@ -183,10 +181,7 @@ Here `overrides` is a buffer of textures. Textures bound to an entry point are t
 
 ## Without heaps
 
-OpenGL, Metal before Metal 4, and Vulkan without `VK_EXT_descriptor_heap` have no heap, and slots work on them anyway:
-
-- Vulkan: a slot indexes the descriptor arrays of implicit bindless.
-- OpenGL and Metal: a slot indexes a table of 64-bit handles you fill.
+Vulkan without `VK_EXT_descriptor_heap` has no heap, and a slot indexes the descriptor arrays of implicit bindless instead. OpenGL and Metal have only implicit bindless, and heap structs and slots are errors there.
 
 ## Non-uniform indices
 

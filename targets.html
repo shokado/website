@@ -110,8 +110,7 @@ Where there's a heap, a stored handle and a slot are the same number. Structs bo
 
 - Direct3D 12: `bn` of space 0 is a root constant.
 - Vulkan: binding `n` of set 0 maps to push data with `VkShaderDescriptorSetAndBindingMappingInfoEXT`.
-- Metal 4: the slots are views of a view pool and the buffer holds its `baseResourceID`.
-- Without a heap, the slot indexes the descriptor arrays in Vulkan and a table of handles you fill in OpenGL and older Metal.
+- Without a heap, the slot indexes the descriptor arrays in Vulkan. OpenGL and Metal have no heaps.
 
 ## SPIR-V
 

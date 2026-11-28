@@ -24,7 +24,7 @@
 - References with a memory space, workgroup memory, and the overlap check
 - Function types, and `const fn`s run at compile time, imported and generic ones included
 - Storage images, textures, samplers, sampling, depth comparisons, and size queries
-- [Bindless](bindless.html) handles in buffers everywhere but Metal, and heaps in Vulkan and Direct3D 12
+- [Bindless](bindless.html) handles in buffers everywhere, and heaps in Vulkan and Direct3D 12
 - Vertex, fragment, and compute entry points, with `kill` and `demote`
 - Uniformity qualifiers on `if` and `for`, with derivatives checked through calls and across modules
 - Contexts declared with `context`, the built-in ones in the standard library, read through `with` clauses
@@ -51,13 +51,13 @@
 - Contexts that hold data, supplied by `with` statements, and the rest of the built-in fields
 - Interfaces as generic constraints
 - Ranges as values, `in`, and `for` over the keys of a domain or enum
-- Untyped textures in heaps, shared heap bindings, and slots in OpenGL
+- Untyped textures in heaps and shared heap bindings
 
 ## Later
 
 - [Uber shaders](uber.html)
 - Atomic types and a layout attribute for structs
-- Bindless in Metal
+- Explicit bindless in Metal
 - Simdgroup operations
 - Task and mesh stages
 - Ray tracing
