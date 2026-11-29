@@ -70,7 +70,7 @@ Shokado emulates whichever one a target doesn't have:
 | AIR | emulated | `discard_fragment` |
 | DXIL | emulated | `discard` |
 
-- OpenGL: a demoted thread sets a flag, skips its writes to storage buffers and images, and is killed when the entry point returns. `--gl-demote-to-helper-invocation` uses the extension on drivers known to have it. Drivers don't report it reliably.
+- OpenGL: a demoted thread sets a flag, skips its writes to storage buffers and images, and is killed when the entry point returns. `std::is_helper_lane` reads the flag too. `--gl-demote-to-helper-invocation` uses the extension on drivers known to have it. Drivers don't report it reliably.
 - Metal and Direct3D 12: a thread is killed by demoting it and returning at once, and calls that can kill check a flag afterward.
 
 ## Bindings

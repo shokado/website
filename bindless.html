@@ -195,7 +195,14 @@ Indices that differ between threads of a simdgroup have to be marked:
 | Metal | none needed |
 | OpenGL | none, and an index not proven uniform is an error |
 
-Without a marking the driver may use the index of the first thread for all of them. Bento marks every index the [uniformity](uniformity.html) analysis can't prove uniform.
+Without a marking the driver may use the index of the first thread for all of them. `std::nuri` marks an index or a handle that differs between threads, and it is Bento's `NonUniformResourceIndex`:
+
+```bento
+let decal = fs.decals[fs.which];
+let texture = std::nuri(decal.texture);
+```
+
+Everything computed from a marked value stays marked. A handle passed to a function is marked inside it, since the marking isn't followed through calls. Bento also marks every index the [uniformity](uniformity.html) analysis can't prove uniform.
 </script>
 </body>
 </html>

@@ -19,19 +19,19 @@
 
 - Scalars, vectors, matrices, arrays, tables keyed by enums and domains, structs, enums, domains, aliases, and tuple results
 - Strict typing with untyped literals, swizzles, `.Name` selectors, and `...` spreads
-- `const`, `const if`, and `const for` inside functions
+- `const`, `const if`, and `const for` inside functions, decided for each instance in generic ones
 - Overloading, methods, and generic functions and structs that are checked once and exported through bytecode
 - References with a memory space and generics over spaces, workgroup memory, and the overlap check
 - Function types, and `const fn`s run at compile time, imported and generic ones included
 - [Layouts](language.html#layouts) owned by structs, with `[[layout(.Std140)]]`, `.Std430`, and `.Scalar`
 - Storage images, textures, samplers, sampling, depth comparisons, and size queries
-- [Bindless](bindless.html) handles in buffers everywhere, and heaps in Vulkan and Direct3D 12
+- [Bindless](bindless.html) handles in buffers everywhere, heaps in Vulkan and Direct3D 12, and `std::nuri` for non-uniform indices
 - Atomics and simdgroup operations
 - Vertex, fragment, and compute entry points, with `kill`, `demote`, and dual-source blending
 - [Math flags](floats.html) on functions and blocks
-- Uniformity qualifiers on `if` and `for`, with derivatives checked through calls and across modules
+- [Uniformity](uniformity.html) qualifiers on `if` and `for`, with derivatives, lane reads, and barriers checked through calls and across modules
 - Contexts declared with `context`, the built-in ones in the standard library, given data by `with` statements and read through `with` clauses
-- [Features](uber.html) read at run time and in `const if` and `const for`, given their values when the IR is instantiated
+- [Uber shaders](uber.html) from features with `requires` on their fields, read at run time and in `const if` and `const for`, and given their values when the IR is instantiated
 - Modules, imports, exports, and `///` doc comments
 
 ### Shokado
@@ -50,10 +50,10 @@
 
 ## Next
 
-- [Uber shaders](uber.html): `requires` clauses on features, functions, and fields, and the variants of each entry point listed and counted
-- Uniformity analysis, the `dispatch`, `partgroup`, and `quadgroup` qualifiers, and `[[assume]]`
+- Uber shaders: combinations checked against the `requires` of feature fields, `requires` on functions and bindings, and the variants of each entry point listed and counted
+- Uniformity: conditions proven uniform, so written qualifiers are checked and plain `if`s inferred, the `dispatch`, `partgroup`, and `quadgroup` qualifiers, and `[[assume]]`
 - Automatic barriers
-- The rest of the built-in context fields
+- Context fields: multiview view indices, clip and cull distances in fragments, and `WorkGroup.size` as a constant
 - Interfaces as generic constraints
 - Ranges as values, `in`, and `for` over the keys of a domain or enum
 - Untyped textures in heaps and shared heap bindings
@@ -66,7 +66,6 @@
 - Ray tracing
 - The rest of DXIL
 - LICM, SCCP, sinking, unrolling, and loop fusion and fission
-- Bytecode that stays stable across versions
 - Completion in the language server
 </script>
 </body>

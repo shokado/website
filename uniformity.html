@@ -40,9 +40,13 @@ Each operation that needs its threads together has a minimum rung:
 | Operation | Needs |
 | --- | --- |
 | Derivatives and sampling with an implicit level of detail | a `quadgroup` or better, in a fragment shader |
-| Simdgroup operations | a `simdgroup` or better |
-| Barriers | a point in `workgroup` uniform code |
-| Indices into arrays of textures and bindless handles | `dispatch` uniform, or else `NonUniform` in Vulkan and an error in OpenGL |
+| Quad broadcasts and swaps | a `quadgroup` or better |
+| Shuffles, rotations, and broadcasts from a chosen lane | a `simdgroup` or better |
+| Votes, ballots, reductions, and scans | nothing |
+| Barriers | code as uniform as their execution scope, `workgroup` for a workgroup barrier |
+| Indices into arrays of textures and bindless handles | `dispatch` uniform, or else [marked](bindless.html#non-uniform-indices) non-uniform |
+
+Votes, ballots, reductions, and scans combine the threads that are running. In a divergent branch those are the threads that took it, and every API defines the result over them. Shuffles, rotations, and broadcasts read one chosen lane instead, and a divergent branch may have left that lane behind.
 
 The requirements are checked through calls at any depth.
 

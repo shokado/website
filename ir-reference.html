@@ -95,14 +95,14 @@ Templates are generic functions with a body, listed after the other functions an
 | Binding | Allowed on | Meaning |
 | --- | --- | --- |
 | `attribute n` | vertex inputs | Vertex attribute `n`. |
-| `location n` | fragment inputs, vertex outputs | Varying `n`, with `Flat` or `NoPerspective` unless smooth. |
+| `location n` | fragment inputs, vertex outputs | Varying `n`, with `Flat`, `NoPerspective`, or `Centroid` unless smooth. |
 | `color n` | fragment outputs | Color attachment `n`, with `index 1` for dual-source blending. |
 | `storage n`, `constant n` | bound globals | Storage or constant buffer. |
 | `image n` | bound globals | Storage image. |
 | `texture n` | bound globals | Texture or sampled texture. |
 | `sampler n` | bound globals | Sampler, in Vulkan and Metal. |
 | `heap n` | bound globals | Struct in the descriptor heap, starting at the slot constant buffer `n` holds. |
-| `builtin name` | outputs | `position`, `point_size`, `clip_distance`, `cull_distance`, or `viewport_id` of a vertex entry point, or `frag_depth` of a fragment one. Clip and cull distances are arrays of `f32`, 8 between them. |
+| `builtin name` | outputs | `position`, `point_size`, `clip_distance`, `cull_distance`, or `viewport_id` of a vertex entry point, or `frag_depth` or `sample_mask` of a fragment one. Clip and cull distances are arrays of `f32`, 8 between them. |
 
 ### Context parameters
 
@@ -115,7 +115,8 @@ Context parameters are read with the `input` instruction. They're numbered apart
 | `frag_coord` | `f32x4` | fragment |
 | `front_facing` | `b32` | fragment |
 | `point_coord` | `f32x2` | fragment |
-| `primitive_id`, `viewport_id` | `i32` | fragment |
+| `primitive_id`, `viewport_id`, `sample_id` | `i32` | fragment |
+| `sample_mask` | `u32` | fragment |
 | `dispatch_thread_id`, `workgroup_thread_id`, `workgroup_id`, `workgroup_count` | `u32x3` | compute |
 | `workgroup_size` | `u32x3` | compute, the size the entry point declares |
 | `workgroup_thread_index`, `simdgroup_id`, `simdgroup_count` | `u32` | compute |
@@ -396,6 +397,8 @@ Packing puts the first lane in the lowest bits.
 | Instruction | Meaning |
 | --- | --- |
 | `demote` | Turns the thread into a helper thread whose outputs and writes are thrown away. Doesn't end the block. |
+| `ishelperlane` | Whether the thread is a helper thread, in fragment shaders. A `demote` before it makes it true. |
+| `nuri %r` | `%r` unchanged, marked as an index or handle that differs between threads, for the resource it selects. |
 | `undef` | Value of the result type with no defined contents. |
 | `nop` | No operation, left by passes until the block is compacted. |
 
@@ -404,7 +407,7 @@ Packing puts the first lane in the lowest bits.
 Every instruction is pure, convergent, or impure, and passes go by the effect rather than the opcode.
 
 - Convergent: the derivatives, and `sample`, `samplecmp`, `querylod`, and their sparse forms, whose level comes from derivatives. They never move into or out of control flow.
-- Impure: `store`, `imgstore`, `demote`, control flow, the `.const` opcodes but `pick.const`, and calls to imports.
+- Impure: `store`, `imgstore`, `demote`, `ishelperlane`, control flow, the `.const` opcodes but `pick.const`, and calls to imports.
 - A `call` has the effects of its callee, and everything else is pure.
 </script>
 </body>
