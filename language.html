@@ -574,6 +574,25 @@ fn reduce(cs: Sums) with (d: std::Dispatch, group: std::WorkGroup) {
 
 In GLSL and HLSL barriers are written by hand. In Bento you don't write them. Bento puts one before the `thread if`, where the whole workgroup is still together, and splits a branch when there's no such point.
 
+### Layouts
+
+A struct held by a buffer names its layout, and it keeps that layout wherever it goes: a buffer, a local, an argument, or an array. Arrays, vectors, and matrices are laid out one way everywhere, so a reference to one never depends on where it points.
+
+```bento
+[[layout(.Std140)]]
+struct Frame {
+	view:     f32x4x4,
+	sun:      f32x3,
+	exposure: f32,
+}
+```
+
+`.Std430` is the layout of storage buffers in GLSL and `.Std140` the one every constant buffer target has, which rounds structs up to 16 bytes. `.Scalar` aligns each field only by its components, the way C lays out a struct of floats.
+
+std140 also pads every element of an array of scalars or of two- and three-lane vectors, and every column of a two-row matrix, to 16 bytes. A `.Std140` struct rejects those fields rather than changing what an array is. An array of `f32x4` or of a `.Std140` struct takes the same 16 bytes per element and says so.
+
+Structs nested in a laid-out struct share its layout. Buffers of arrays, vectors, and scalars need no attribute, and structs of bindings and contexts take none. Which buffers hold which layouts depends on the [target](targets.html#spir-v).
+
 ### Images, textures, and samplers
 
 GLSL uses the word sampler for two things, a sampler object and a texture combined with one, as in `sampler2D`. Bento separates the two. A `sampler` is only a sampler object, and a texture combined with one is a *sampled texture*, `[sampled; N]T`.
@@ -696,6 +715,7 @@ let texel = albedo.sample(fs.uv);
 Images, textures, sampled textures, and samplers can also be stored in buffers and loaded from them. Stored handles have the same layout in Vulkan, Direct3D 12, Metal, and OpenGL: 16 bytes for a sampled texture and 8 for everything else.
 
 ```bento
+[[layout(.Std430)]]
 struct Material {
 	albedo: [sampled; 2]f32,
 	mask:   [image; 2]f32,
@@ -971,6 +991,8 @@ opcode(n)
 : function without a body standing for IR instruction `n`, the way `std` is declared
 context(n)
 : field reading built-in input `n` through a [context](#context-parameters)
+layout(.Std140 | .Std430 | .Scalar)
+: [layout](#layouts) of a struct held by a buffer
 assume, assume(n)
 : unchecked promise about uniformity, covered in [uniformity](uniformity.md)
 intersect

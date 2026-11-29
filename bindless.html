@@ -69,6 +69,7 @@ With implicit bindless, handles are stored in memory like any other value and th
 In Bento these are ordinary values. Images, textures, sampled textures, and samplers can be stored in buffers, passed to functions, and converted to and from integers with `as`. Every handle is 8 bytes and sampled textures are 16, the texture and then the sampler.
 
 ```bento
+[[layout(.Std430)]]
 struct Material {
 	albedo: [sampled; 2]f32,
 	mask:   [image; 2]f32,
