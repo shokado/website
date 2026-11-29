@@ -75,7 +75,7 @@ template @lerp[T: Floating, N: u32]([vector; N]T, [vector; N]T, T) -> [vector; N
 | `for Vertex,Fragment` | Stages the function may be called from. Missing means every stage. |
 | `opcode n` | Primitive. Calls become instruction `n` on the types of the call. |
 | `intrinsic name` | Compile-time function evaluated by name, as `std::size_of`. |
-| `method`, `inline`, `noinline`, `early_depth_test`, `file n` | Attributes and the file of the declaration. |
+| `method`, `inline`, `noinline`, `early_depth_test`, `depth_greater`, `depth_less`, `file n` | Attributes and the file of the declaration. |
 
 Several results are a tuple, as in `-> (f32, u32)`, and `()` is none.
 
@@ -102,7 +102,7 @@ Templates are generic functions with a body, listed after the other functions an
 | `texture n` | bound globals | Texture or sampled texture. |
 | `sampler n` | bound globals | Sampler, in Vulkan and Metal. |
 | `heap n` | bound globals | Struct in the descriptor heap, starting at the slot constant buffer `n` holds. |
-| `builtin name` | outputs | `position`, `point_size`, `clip_distance`, `cull_distance`, or `viewport_id` of a vertex entry point, or `frag_depth` or `sample_mask` of a fragment one. Clip and cull distances are arrays of `f32`, 8 between them. |
+| `builtin name` | outputs | `position`, `point_size`, `clip_distance`, `cull_distance`, `viewport_id`, or `layer` of a vertex entry point, or `depth` or `sample_mask` of a fragment one. Clip and cull distances are arrays of `f32`, 8 between them. |
 
 ### Context parameters
 

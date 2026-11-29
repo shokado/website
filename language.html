@@ -773,9 +773,9 @@ Entry points are declared with `[[stage(...)]]` and one of `.Vertex`, `.Fragment
 | `location(n)` | vertex output, fragment input | varying `n` |
 | `color(n)` | fragment output | color attachment `n` |
 | `color(0, 1)` | fragment output | second color of attachment 0, for [dual-source blending](#dual-source-blending) |
-| `position`, `point_size`, `viewport_id` | vertex output | clip position, point size, and viewport |
+| `position`, `point_size`, `viewport_id`, `layer` | vertex output | clip position, point size, viewport, and layer of a layered target |
 | `clip_distance`, `cull_distance` | vertex output | arrays of up to 8 distances between them |
-| `frag_depth` | fragment output | depth |
+| `depth`, `depth(.Greater \| .Less)` | fragment output | depth, optionally promised to be only greater or only less than the rasterized depth, which keeps early depth testing |
 | `sample_mask` | fragment output | the samples the fragment covers, ANDed with the rasterizer's |
 | `storage(n)`, `constant(n)` | input | storage and constant buffers |
 | `image(n)`, `texture(n)`, `sampler(n)` | input | images, textures and sampled textures, and samplers |
@@ -876,7 +876,7 @@ export context WorkGroup {
 | `std::Dispatch` | `thread.id` | compute, task, mesh |
 | `std::WorkGroup` | `count`, `size`, `id`, `thread.id`, `thread.index` | compute, task, mesh |
 | `std::SimdGroup` | `count`, `size`, `id`, `lane`, and the lane masks `eq_mask`, `ge_mask`, `gt_mask`, `le_mask`, and `lt_mask` | `size`, `lane`, and the masks in every stage, `id` and `count` in compute, task, and mesh |
-| `std::Vertex` | `index`, `instance` | vertex |
+| `std::Vertex` | `index`, `instance`, `base_vertex`, `base_instance` | vertex |
 | `std::Fragment` | `coord`, `front_facing`, `point_coord`, `primitive_id`, `viewport_id`, `sample_id`, `sample_mask` | fragment |
 
 `WorkGroup.size` is the size the entry point declares, a compile-time value. Reading `Fragment.sample_id` runs the fragment shader once for each sample instead of once for each pixel, and `Fragment.sample_mask` holds the samples the primitive covers. `std::is_helper_lane()` tells whether the thread is a helper, one that only runs for the derivatives of its neighbors or that `demote` turned into one. It's a function rather than a field because `demote` changes it.
