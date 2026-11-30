@@ -361,6 +361,8 @@ GPUs have no function pointers and a function is a value only while compiling. I
 
 With `f!(...)` you refer to `f` without calling it, with its `const` parameters filled in and `_` for the rest. `spin!(_, 4)` is a `fn(f32x2) -> f32x2` that always turns 4 times. It isn't a closure, just the instance `spin(x, 4)` calls.
 
+Function types can have `const` parameters too. You can pass `spin` whole as a `fn(f32x2, const u32) -> f32x2`. Each call through it goes to its own instance: `cb(at, 4)` calls the one that turns 4 times.
+
 ## Methods
 
 Methods are functions whose first parameter is named `self`. `c.luminance()` is the same call as `luminance(c)`. There's no `impl` block. When `self` is a reference, Bento makes the reference for you.

@@ -84,7 +84,7 @@ Templates are generic functions with a body, listed after the other functions an
 | Instruction | Meaning |
 | --- | --- |
 | `call.const @f[T, N], a, …` | Call of the template `f` with those arguments. They may be parameters of the caller. |
-| `call.const F0, a, …` | Call of the function passed as `F0`. Through a `const fn` parameter, it's a compile-time value `if.const` can test. |
+| `call.const F0, a, …` | Call of the function passed as `F0`. Arguments for the `const` parameters of its type are compile-time values that pick the instance called. Through a `const fn` parameter, it's a compile-time value `if.const` can test. |
 | `pick.const op, a, …` | Operator `op` whose opcode depends on the kind of scalar of `a`, as `pick.const +` is `iadd` or `fadd`. |
 | `if.const c, %bbT, %bbE` | An `if` decided for each instance from `%k` values, literals, and `const fn` calls. Instances copy only the arm chosen. |
 | `loop.const %bbB` | Runs its body once per trip, copied once per trip in an instance. Values pass between trips through memory. `break` and `continue` in it belong to the loop around it. |
