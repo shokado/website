@@ -20,6 +20,8 @@
 - Scalars, vectors, matrices, arrays, tables keyed by enums and domains, structs, enums, domains, aliases, and tuple results
 - Strict typing with untyped literals, swizzles, `.Name` selectors, and `...` spreads
 - `const`, `const if`, and `const for` inside functions, decided for each instance in generic ones
+- `for x in X` over the keys of an enum or a domain and the elements of an array or a vector, and its `const for`
+- Keyed initializers with range keys, and ranges as constant arrays in values
 - Overloading, methods, and generic functions and structs that are checked once and exported through bytecode
 - References with a memory space and generics over spaces, workgroup memory, and the overlap check
 - Function types, and `const fn`s run at compile time, imported and generic ones included
@@ -55,7 +57,7 @@
 - Automatic barriers
 - Context fields: multiview view indices, clip and cull distances in fragments, and `WorkGroup.size` as a constant
 - Interfaces as generic constraints
-- Ranges as values, `in`, and `for` over the keys of a domain or enum
+- `x in A`, and `for` over unsized arrays
 - Untyped textures in heaps and shared heap bindings
 
 ## Later
