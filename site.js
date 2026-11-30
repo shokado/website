@@ -56,10 +56,11 @@ function rewrite(url) {
 	});
 }
 
-var BENTO_KEYWORDS = /^(fn|if|else|for|return|break|continue|kill|demote|enum|struct|type|let|const|import|export|module|using|thread|simdgroup|workgroup|partgroup|quadgroup|dispatch|storage|constant|as|domain|interface|context|with|requires|feature|in)$/;
+var BENTO_KEYWORDS = /^(fn|if|else|for|return|break|continue|kill|demote|enum|struct|type|let|const|import|export|module|using|thread|simdgroup|workgroup|partgroup|quadgroup|dispatch|storage|constant|as|domain|interface|context|with|requires|feature|in|self|any|all)$/;
 var BENTO_SPACES = /^(thread|workgroup|storage|constant)$/;
 var BENTO_KINDS = /^(array|table|layer|vector|matrix|image|texture|sampled)$/;
-var BENTO_TYPES = /^(sampler|scene|r16|r32)$/;
+var BENTO_TYPES = /^(sampler|scene|r16|r32|h32)$/;
+var BENTO_UNTYPED = /^(texture|image)$/;
 var GLSL_KEYWORDS = /^(layout|in|out|inout|uniform|buffer|struct|return|if|else|for|while|do|break|continue|discard|const|readonly|writeonly|restrict|coherent|flat|smooth|noperspective|shared|precision|highp|mediump|lowp|true|false|std140|std430|binding|location|set|local_size_x|local_size_y|local_size_z)$/;
 var GLSL_TYPES = /^(void|bool|int|uint|float|double|[biud]?vec[234]|mat[234](x[234])?|f16vec[234]|float16_t|u?int(8|16|64)_t|i?image[123]D|uimage[123]D|sampler[123]D)$/;
 var C_KEYWORDS = /^(auto|break|case|char|const|continue|default|do|double|else|enum|extern|float|for|goto|if|inline|int|long|register|return|short|signed|sizeof|static|struct|switch|typedef|union|unsigned|void|volatile|while|bool|true|false|NULL)$/;
@@ -94,7 +95,7 @@ function lex(text, rules, word) {
 }
 
 function callee(word, text, end) {
-	return /^\s*\(/.test(text.slice(end, end + 8)) ? 'f' : '';
+	return /^(?:!\[[^\]\n]*\])?!?\s*\(/.test(text.slice(end, end + 64)) ? 'f' : '';
 }
 
 function bento(text) {
@@ -114,7 +115,7 @@ function bento(text) {
 			return 'a';
 		}],
 		[/\.[A-Z]\w*/y, 't'],
-		[/\b(?:0x[0-9a-fA-F_]+|[0-9][0-9_]*(?:\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9]+)?)\b/y, 'n'],
+		[/\b(?:0x[0-9a-fA-F_]+|0b[01_]+|0o[0-7_]+|[0-9][0-9_]*(?:\.[0-9][0-9_]*)?(?:[eE][+-]?[0-9]+)?)\b/y, 'n'],
 		[/\b(?:true|false)\b/y, 'n'],
 		[/\b[biuf](?:8|16|32|64)(?:x[1-4](?:x[1-4])?)?\b/y, 't'],
 		[/\b[A-Za-z_]\w*\b/y, function (word, all, end) {
@@ -125,6 +126,7 @@ function bento(text) {
 			if (BENTO_KINDS.test(word) && /\[\s*$/.test(all.slice(0, end - word.length))
 			 && /^\s*;/.test(all.slice(end))) return 'k';
 			if (BENTO_TYPES.test(word) || /^[A-Z][a-z0-9]\w*$/.test(word)) return 't';
+			if (BENTO_UNTYPED.test(word) && /[\]:]\s*$/.test(all.slice(0, end - word.length))) return 't';
 			return callee(word, all, end);
 		}],
 		[/[()]/y, function (paren) {
