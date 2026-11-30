@@ -224,6 +224,21 @@ let joined = [array; 5]f32 { ...f32x2 { x, y }, ...rgb };
 let texel = cs.src[...d.thread.id.xy];
 ```
 
+## Destructuring
+
+`let` can take a value apart into names, in order. Brackets bind the elements of an array, vector, matrix, or table, braces bind the fields of a struct, and parentheses bind the results of a call. Braces go by position, the way `Pair { a, b }` fills a struct, rather than by name as in JavaScript. In GLSL and HLSL taking a matrix apart is a line per column.
+
+Patterns nest. `_` skips one item and a closing `...` skips the rest. Nothing else is skipped: three names for a struct with four fields is an error. Destructuring a reference gives references, following the same rule as `for x in &y`. Below, `first` is `&weights[0]` and `second` is `&weights[1]`.
+
+```bento
+let {position, normal, ...} = vertex;
+let [[m00, m01], [m10, m11]] = basis;
+let [r, g, _, a] = color;
+let (rgb, ...) = split(c);
+let [first, second, ...] = &weights;
+*first += *second;
+```
+
 ## Operators
 
 Precedence follows Go rather than C. In C `a & b == c` means `a & (b == c)`, almost never what anyone wants. In Bento it's `(a & b) == c`.
