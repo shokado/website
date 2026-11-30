@@ -176,7 +176,7 @@ options.opt = SKD_OPT_ALL;
 status = skd_gen(SKD_STRING("SPIRV"), &module, &options, &out.stream, &context);
 ```
 
-Lowering rewrites the module in place. Hosts generating for several targets give each one a copy from `skd_ir_module_clone`. `skd_gen_lower` runs only the lowering. The output goes to a buffer, a file, or a stream of your own.
+Lowering rewrites the module in place and drops its templates. Hosts generating for several targets give each one a copy from `skd_ir_module_clone`. `skd_gen_lower` runs only the lowering. The output goes to a buffer, a file, or a stream of your own.
 </script>
 </body>
 </html>
