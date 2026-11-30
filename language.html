@@ -216,7 +216,7 @@ w.xz = normal.yx;
 
 A bare `.Name` is an enumerator of whatever enum the context gives: an argument, an initializer element, a table index, or the other side of a comparison.
 
-`...` spreads a vector, struct, array, or the results of a call into an argument list, an initializer, a return, or image coordinates. Vector initializers accept smaller vectors as lanes without it, as in `f32x4 { px.uv, glow, 1.0 }`.
+`...` spreads a vector, struct, array, or the results of a call anywhere a comma-separated list goes. Vector initializers accept smaller vectors as lanes without it, as in `f32x4 { px.uv, glow, 1.0 }`.
 
 ```bento
 let darker = f32x4 { ...rgb * 0.5, alpha };
