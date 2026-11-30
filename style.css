@@ -67,16 +67,6 @@ a:hover {
 	padding: 0 1.5rem;
 }
 
-/* banner: the release date, above the lid */
-
-.soon {
-	background: var(--tamago);
-	color: var(--kiln);
-	font: 700 1.15rem var(--mono);
-	text-align: center;
-	padding: 0.9rem 1.5rem;
-}
-
 /* header: the tray lid */
 
 header.site {
@@ -865,11 +855,6 @@ figure.code .copy:focus {
 	dt code {
 		white-space: normal;
 		overflow-wrap: anywhere;
-	}
-
-	.soon {
-		font-size: 1rem;
-		padding: 0.75rem 1rem;
 	}
 
 	.cell,
