@@ -38,7 +38,7 @@ export fn sum(n: i32, scale: f32) -> f32 {
 }
 ```
 
-```ir bento-c --opt sum.bento -o - | skd-strip - | skd-dis - -o -
+```ir bto-c --opt sum.bento -o - | skd-strip - | skd-dis - -o -
 module demo
 
 fn @sum(i32, f32) -> f32 export

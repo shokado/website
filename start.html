@@ -48,17 +48,17 @@ fn main(px: Pixel) -> Color {
 }
 ```
 
-`bento-c` compiles the shader to bytecode, finding `std` along `-i`. `skd-llc` generates GLSL and SPIR-V from it.
+`bto-c` compiles the shader to bytecode, finding `std` along `-i`. `skd-llc` generates GLSL and SPIR-V from it.
 
 ```sh
-bento-c -i .build/debug hello.bento
+bto-c -i .build/debug hello.bento
 skd-llc hello.sbc -o hello.frag
 skd-llc --target=spirv hello.sbc -o hello.spv
 ```
 
 ## Editor support
 
-VS Code and Sublime Text highlight Bento with one TextMate grammar. In either editor [`bento-lsp`](compiler.md#editor-support) adds diagnostics, hover, and go to definition.
+VS Code and Sublime Text highlight Bento with one TextMate grammar. In either editor [`bto-lsp`](compiler.md#editor-support) adds diagnostics, hover, and go to definition.
 </script>
 </body>
 </html>

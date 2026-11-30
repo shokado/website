@@ -128,7 +128,7 @@ fn @lanes(f32x4) -> f32x3 export file 0
 
 With `allowcontract`, a multiply followed by an add becomes one `fma`:
 
-```ir bento-c --math-flags=nonans,allowcontract --opt mad.bento
+```ir bto-c --math-flags=nonans,allowcontract --opt mad.bento
 fn @mad(f32, f32, f32) -> f32 export file 0
 %bb0(%r1, %r2, %r3) fast(allowcontract, nonans):
 	%r12 = fma %r1, %r2, %r3

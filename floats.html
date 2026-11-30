@@ -64,7 +64,7 @@ fn total(values: [array; 16]f32) -> f32 {
 When you genuinely don't care, or want to rule fast math out while chasing a bug, you can replace the flags of every block with `--math-flags`. With an empty list everything is strict:
 
 ```sh
-bento-c --math-flags=allowtransform,nonans,noinfs,nosignedzero shader.bento
+bto-c --math-flags=allowtransform,nonans,noinfs,nosignedzero shader.bento
 skd-llc --math-flags= shader.sbc
 ```
 

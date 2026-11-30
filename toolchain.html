@@ -94,8 +94,8 @@ fn gray(fs: Input) -> Output {
 Each module is compiled on its own against the bytecode of the modules it imports, found as `name.sbc` in the current directory or along each `-i` path.
 
 ```sh
-bento-c tone.bento
-bento-c post.bento
+bto-c tone.bento
+bto-c post.bento
 ```
 
 `skd-llc` won't generate code for a module that still has unresolved imports:
@@ -138,7 +138,7 @@ skd-strip opt.sbc -o ship.sbc
 Running the same steps through pipes gives byte-identical output:
 
 ```sh
-bento-c post.bento -o - | skd-link - tone.sbc -o - | skd-opt - -o - | skd-llc - --opt --entry=gray -o -
+bto-c post.bento -o - | skd-link - tone.sbc -o - | skd-opt - -o - | skd-llc - --opt --entry=gray -o -
 ```
 </script>
 </body>
