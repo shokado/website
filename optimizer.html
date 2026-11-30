@@ -13,7 +13,7 @@
 <script type="text/markdown">
 # Optimizer
 
-Every pass is built on two facts about Shokado IR. Control flow is always structured, and passes see each `if` and loop directly instead of recovering them from a graph of branches the way LLVM does. And every instruction is pure, convergent, or impure. Convergent instructions such as derivatives and barriers depend on which threads run them together and never move across control flow.
+Every pass is built on two facts about Shokado IR. Control flow is always structured. Passes see each `if` and loop directly instead of recovering them from a graph of branches the way LLVM does. And every instruction is pure, convergent, or impure. Convergent instructions such as derivatives and barriers depend on which threads run them together and never move across control flow.
 
 ## Passes
 
@@ -26,7 +26,7 @@ sroa
 invert
 : Loops that test at the top become an `if` around a loop that tests at the bottom.
 fold, algebra
-: Constants fold through every operator and builtin, an `if` with a known condition becomes the arm that runs, and rewrites come from a table of rules.
+: Constants fold through operators and most builtins and `if`s with a known condition become the arm that runs. Rewrites come from a table of rules.
 ifconv
 : Small `if`s whose arms are safe to run either way become a `select`.
 cse
@@ -34,15 +34,11 @@ cse
 dse, rle
 : One walk over memory removes stores nothing reads and replaces loads of known values. Members and constant indices are tracked apart: a store to `v.x` leaves what's known of `v.y` alone.
 bits
-: Operations that only change bits nothing reads are dropped. `(a | b << 16) & 0xffff` becomes `a & 0xffff`, and `-x` goes when only the exponent of the result is read.
+: Operations that only change bits nothing reads are dropped. `(a | b << 16) & 0xffff` becomes `a & 0xffff`. `-x` goes when only the exponent of the result is read.
 dce
-: Mark and sweep, as in LLVM's ADCE. Even values that only feed each other around a loop are removed.
+: Mark and sweep, as in LLVM's ADCE. Even values that only feed each other around a loop are removed. Functions and globals that nothing exported reaches are removed too.
 narrow
 : Aggregates loaded only to read a few members become loads of just those members.
-licm, sinking
-: Pure instructions are hoisted out of loops and sunk into the one arm that uses them.
-unrolling, fusion, fission
-: Loops with a known trip count are unrolled under a size limit, neighbors with the same count are joined, and big ones are split to ease register pressure.
 
 Passes are internal to the library. Hosts run them through `skd_opt` with a set of flags.
 
@@ -129,10 +125,6 @@ fn @lanes(f32x4) -> f32x3 export file 0
 	return %r5
 ```
 :::
-
-Division of a 32-bit integer by a constant becomes a multiply by a magic number and a shift, as in Hacker's Delight.
-
-Cases the targets leave undefined, such as division by zero, are never folded. Folding them would fix one answer where the hardware is free to give another.
 
 With `allowcontract`, a multiply followed by an add becomes one `fma`:
 

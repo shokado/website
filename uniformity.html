@@ -13,7 +13,7 @@
 <script type="text/markdown">
 # Uniformity
 
-GPU threads run in groups that move in lockstep, and some operations only work when every thread of the group is there. Derivatives come from the neighboring pixels of a quad, barriers are waited on by the whole workgroup, and subgroup operations exchange values across a simdgroup. In GLSL and HLSL breaking one of these rules is undefined behavior or a hang. Bento proves them during compilation.
+GPU threads run in groups that move in lockstep. Some operations only work when every thread of the group is there. Derivatives come from the neighboring pixels of a quad, barriers are waited on by the whole workgroup, and subgroup operations exchange values across a simdgroup. In GLSL and HLSL breaking one of these rules is undefined behavior or a hang. Bento proves them during compilation.
 
 ## Ladder
 
@@ -27,11 +27,11 @@ Bento labels every value with how widely it's shared, the rungs of a ladder:
 | `partgroup` | a cluster of lanes inside a simdgroup | the results of clustered operations, sized by the cluster |
 | `thread` | one thread | thread ids, the fragment coordinate, varyings, and storage written by other threads |
 
-Derivatives need a `quadgroup`, a partgroup of four, and the size of a partgroup comes from the operation that produced the value. Computed values are only as uniform as their least uniform input.
+Derivatives need a `quadgroup`, a partgroup of four. The size of a partgroup comes from the operation that produced the value. Computed values are only as uniform as their least uniform input.
 
 ## Branches
 
-When an `if` tests a thread varying condition, the threads split up until the end of the `if`, and everything computed inside is thread varying, even a constant chosen by one arm. In divergent code, a `return` or `kill` makes the rest of the function divergent, and a `break` or `continue` the rest of the loop. `demote` never does. Threads come back together at the end of every `if` and loop.
+When the condition of an `if` is thread varying, the threads split up until the end of the `if`. Everything computed inside is thread varying, even a constant chosen by one arm. In divergent code, everything after a `return` or `kill` is divergent to the end of the function, and everything after a `break` or `continue` to the end of the loop. `demote` is the exception. Threads come back together at the end of every `if` and loop.
 
 ## Requirements
 
@@ -46,16 +46,16 @@ Each operation that needs its threads together has a minimum rung:
 | Barriers | code as uniform as their execution scope, `workgroup` for a workgroup barrier |
 | Indices into arrays of textures and bindless handles | `dispatch` uniform, or else [marked](bindless.html#non-uniform-indices) non-uniform |
 
-Votes, ballots, reductions, and scans combine the threads that are running. In a divergent branch those are the threads that took it, and every API defines the result over them. Shuffles, rotations, and broadcasts read one chosen lane instead, and a divergent branch may have left that lane behind.
+Votes, ballots, reductions, and scans combine the threads that are running. In a divergent branch those are the threads that took it. Every API defines the result over them. Shuffles, rotations, and broadcasts read one chosen lane instead. Divergent branches may have left that lane behind.
 
 The requirements are checked through calls at any depth.
 
 ## Uniformity qualifiers
 
-Plain `if` and `for` statements are as uniform as Bento can prove their condition to be. Writing a uniformity qualifier in front of one turns it into a claim that Bento checks:
+Plain `if` and `for` statements are as uniform as Bento can prove their condition to be. You can write a uniformity qualifier in front of one to make a claim that Bento checks:
 
 - `workgroup if`, `simdgroup if`, `partgroup if`, and `quadgroup if` are an error when the condition can't be shown to be that widely shared.
-- `thread if` is always allowed and marks the spot where the threads split up.
+- `thread if` is always allowed. You write it to mark where the threads split up.
 - `else if` arms use the qualifier of the first `if` in the chain.
 
 ```bento edges.bento
@@ -93,11 +93,11 @@ edges.bento:23:11: error: 'std::dpdx' cannot be called where threads diverge
 edges.bento:23:11: note: 'std::dpdx' needs at least quadgroup uniformity for the derivatives it depends on
 ```
 
-The first `if` tests a constant buffer and is dispatch uniform without any qualifier. Inside the second, the pixels of a quad have split up and there are no neighbors left for the derivative.
+The condition of the first `if` comes from a constant buffer and is dispatch uniform without any qualifier. Inside the second, the pixels of a quad have split up and there are no neighbors left for the derivative.
 
 ## Unchecked promises
 
-Some things you know about your data can't be seen from inside the shader, like a buffer the host fills with the same value everywhere. `[[assume]]` turns a claim into a promise that Bento believes without checking:
+Some things you know about your data can't be seen from inside the shader, like a buffer the host fills with the same value everywhere. With `[[assume]]` you turn a claim into a promise that Bento believes without checking:
 
 ```bento
 [[assume]] quadgroup if fs.flags[tile] != 0 {
@@ -105,11 +105,11 @@ Some things you know about your data can't be seen from inside the shader, like 
 }
 ```
 
-A promised `partgroup` gives its size, as in `[[assume(8)]] partgroup if`. Where you can, broadcast the value across the simdgroup instead, which needs no promise.
+When you promise a `partgroup` you give its size, as in `[[assume(8)]] partgroup if`. Where you can, broadcast the value across the simdgroup instead. Broadcasts need no promise.
 
 ## Functions and modules
 
-Bento tags every function with the least uniform place a call to it may be in and the stages it may be called from. The tags are stored in the bytecode, and calls into an imported module are checked against them rather than the bodies:
+Bento tags every function with the least uniform place a call to it may be in and the stages it may be called from. The tags are stored in the bytecode. Calls into an imported module are checked against them rather than the bodies:
 
 ```ir
 fn @edge(f32) -> f32 internal quadgroup for Fragment file 0

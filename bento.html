@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Bento GPU Language</title>
-	<meta name="description" content="Bento: a GPU language built on Shokado, with uber shaders, uniformity analysis, automatic barriers, context parameters, and generics.">
+	<meta name="description" content="Bento: a GPU language built on Shokado, with uber shaders, uniformity analysis, context parameters, generics, and zero-cost abstractions.">
 	<link rel="stylesheet" href="style.css">
 	<script src="site.js" defer></script>
 </head>
@@ -15,6 +15,38 @@
 
 <div class="hero code">
 	<div class="pitch">
+	<svg class="mark" viewBox="0 -24 370 320" aria-hidden="true">
+		<defs>
+			<linearGradient id="bento-hashi" gradientUnits="userSpaceOnUse" x1="0" x2="160">
+				<stop offset="0" stop-color="#d8b585"/>
+				<stop offset="0.7" stop-color="#c49a68"/>
+				<stop offset="0.705" stop-color="#4a1f12"/>
+				<stop offset="1" stop-color="#2b120b"/>
+			</linearGradient>
+			<filter id="bento-lift" x="-20%" y="-20%" width="140%" height="160%">
+				<feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#000" flood-opacity="0.55"/>
+			</filter>
+		</defs>
+		<rect x="40" y="70" width="220" height="220" rx="8" fill="#0e0b09" stroke="#c2401d" stroke-width="6"/>
+		<rect x="54" y="84" width="108" height="80" rx="2" fill="#ede6d8"/>
+		<rect x="170" y="84" width="76" height="80" rx="2" fill="#ebbb4a"/>
+		<rect x="54" y="172" width="108" height="104" rx="2" fill="#e8603f"/>
+		<rect x="170" y="172" width="76" height="104" rx="2" fill="#9cbc62"/>
+		<polygon points="54,136 162,104 162,120 54,152" fill="#1e2a1b"/>
+		<path d="M195 92 V 156 M220 92 V 156" stroke="#d29a2e" stroke-width="4" stroke-linecap="round"/>
+		<path d="M70 260 L 104 188 M96 264 L 130 192 M122 266 L 150 206" stroke="#f4a183" stroke-width="7" stroke-linecap="round"/>
+		<g fill="#c2db90">
+			<circle cx="190" cy="196" r="9"/>
+			<circle cx="203" cy="218" r="9"/>
+			<circle cx="216" cy="240" r="9"/>
+			<circle cx="229" cy="262" r="9"/>
+		</g>
+		<g transform="translate(198 78) rotate(-28)" filter="url(#bento-lift)">
+			<rect x="2" y="-12" width="34" height="24" rx="2" fill="#ebbb4a"/>
+			<polygon points="0,-15 160,-26 160,-17 0,-12" fill="url(#bento-hashi)"/>
+			<polygon points="0,12 160,17 160,26 0,15" fill="url(#bento-hashi)"/>
+		</g>
+	</svg>
 	<h1>A language that understands the GPU.</h1>
 	<p class="lede">Bento is a fresh take on what a GPU language could look like if we got to start over and actually learnt from past mistakes. It compiles to Shokado IR and inherits every target, tool, and optimization <a href="index.html">Shokado</a> has.</p>
 	<p class="go"><a href="language.html">Language tour</a> <a href="start.html">Getting started</a> <a href="uber.html">Uber shaders</a></p>
@@ -50,8 +82,8 @@ feature Quality {
 		<p>Bento proves how widely every value is shared and checks derivatives, simdgroup operations, and bindless indices against it.</p>
 	</div>
 	<div class="cell">
-		<h3>Automatic barriers</h3>
-		<p>Bento inserts a barrier wherever workgroup memory written by one thread is read by another.</p>
+		<h3>Zero-cost abstractions</h3>
+		<p>Higher-order functions, compile-time functions, interfaces, methods, bit fields, and more compile down to the code you'd write by hand.</p>
 	</div>
 	<div class="cell">
 		<h3>Context parameters</h3>
@@ -86,7 +118,6 @@ feature Quality {
 				<tr><td>Reuse</td><td>Modules, imports, and a linker</td><td>Modules, precompiled modules, and <code>#include</code></td><td><code>#include</code></td></tr>
 				<tr><td>Variants</td><td>Features with checked <code>requires</code> clauses, <code>const if</code>, <code>const for</code>, and generics</td><td>Generics, interfaces, link-time specialization, and preprocessor macros</td><td>Preprocessor macros</td></tr>
 				<tr><td>Uniformity</td><td>Proven for every value and checked across modules</td><td>Opt-in checks of values marked <code>dynamic_uniform</code> by hand</td><td>Unchecked in GLSL and HLSL but checked for derivatives and barriers in WGSL</td></tr>
-				<tr><td>Barriers</td><td>Inserted automatically</td><td>Written by hand</td><td>Written by hand</td></tr>
 				<tr><td>Built-ins</td><td>Context parameters checked per stage</td><td>Semantics as in HLSL</td><td>Globals or semantics</td></tr>
 				<tr><td>Buffers in functions</td><td>References with a memory space</td><td>Resource parameters and pointers</td><td>Not allowed in GLSL</td></tr>
 				<tr><td>Embedding</td><td>One C library without dependencies</td><td>Large C++ code base, with DXC for DXIL</td><td>Large C++ code bases</td></tr>
@@ -101,7 +132,7 @@ feature Quality {
 </div>
 <div class="tray">
 	<div class="cell full">
-		<p class="quote">&ldquo;What's frustrating about shading languages today is how little of the GPU is actually reflected in the language design.&rdquo;</p>
+		<p class="quote">&ldquo;What's frustrating about GPU languages today is how little of the GPU is actually reflected in the language design.&rdquo;</p>
 		<p>The <a href="why.html">rationale</a> is about the lessons from past mistakes and why Bento is built on infrastructure of its own. Status is on the <a href="roadmap.html">roadmap</a>.</p>
 	</div>
 </div>

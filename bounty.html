@@ -13,7 +13,7 @@
 <script type="text/markdown">
 # Bug bounty
 
-No `.bento` file and no `.sbc` image can crash Shokado or Bento, hang them, or run them out of memory without the failure being reported and handled gracefully. We say both are production ready and safe on untrusted input. If you can find an input that proves otherwise, it's worth up to $500 USD.
+No Bento source and no Shokado IR image can crash Shokado or Bento, hang them, or run them out of memory without the failure being reported and handled gracefully. We say both are production ready and safe on untrusted input. If you can find an input that proves otherwise, it's worth up to $500 USD.
 
 ## What counts
 
@@ -47,7 +47,7 @@ Inputs refused for going over a limit are the library working as designed.
 - Host callbacks that break the contract of an allocator, a file system, or a reporter.
 - The JSON protocol of the language server and the command line arguments of the tools.
 - Output that a driver or another compiler rejects or mishandles.
-- Builds with changed limits or source, and runs with raised limits.
+- Builds with changed limits or source and runs with raised limits.
 
 ::: note
 Wrong code is outside the bounty but still a bug worth reporting.
@@ -66,7 +66,7 @@ Each issue pays up to $500 USD. Inputs that hit the same bug count as one issue 
 
 ## Safeguards
 
-- Everything that grows with the input has a limit, and pathological inputs stop there with an error.
+- Everything that grows with the input has a limit that stops pathological inputs with an error.
 - Every stage is fuzzed with libFuzzer under AddressSanitizer and UndefinedBehaviorSanitizer.
 - Tests fail every allocation of a full build in turn and check that each failure is reported once and nothing leaks.
 </script>

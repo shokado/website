@@ -111,10 +111,10 @@ header.site .wrap {
 .box {
 	display: inline-grid;
 	grid-template-columns: 3fr 2fr;
-	grid-template-rows: 1fr 1fr;
+	grid-template-rows: 3fr 4fr;
 	gap: 2px;
-	width: 28px;
-	height: 24px;
+	width: 26px;
+	height: 26px;
 	padding: 2px;
 	background: var(--kiln);
 	border: 2px solid var(--rim);
@@ -126,7 +126,6 @@ header.site .wrap {
 }
 
 .box span:nth-child(1) {
-	grid-row: span 2;
 	background: var(--rice);
 }
 
@@ -139,7 +138,11 @@ header.site .wrap {
 }
 
 .box span:nth-child(4) {
-	display: none;
+	background: var(--edamame);
+}
+
+.box.food span:nth-child(1) {
+	background: linear-gradient(163deg, var(--rice) 40%, var(--kiln) 40% 62%, var(--rice) 62%);
 }
 
 header.site nav {
@@ -302,7 +305,7 @@ td:first-child {
 
 .hero {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 30rem;
+	grid-template-columns: minmax(0, 1fr) 22rem;
 	gap: 3rem;
 	align-items: center;
 	padding: 4rem 0 3.5rem;
@@ -324,8 +327,65 @@ td:first-child {
 
 .still {
 	display: block;
-	width: 100%;
+	width: 15rem;
 	height: auto;
+}
+
+.get {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 1.5rem;
+}
+
+.download {
+	display: inline-flex;
+	font: 0.9rem var(--mono);
+	border: 1px solid var(--tamago);
+	border-radius: 4px;
+	overflow: hidden;
+	text-decoration: none;
+}
+
+.download .action {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.45rem 0.8rem;
+	background: var(--tamago);
+	color: var(--kiln);
+	font-weight: 600;
+}
+
+.download svg {
+	width: 0.95em;
+	height: 0.95em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.download .release {
+	padding: 0.45rem 0.8rem;
+	background: var(--glaze);
+	color: var(--tamago);
+}
+
+.download:hover .release {
+	background: var(--glaze-hi);
+}
+
+.download .date {
+	color: var(--miso);
+}
+
+.mark {
+	display: block;
+	width: 6rem;
+	height: auto;
+	margin: 0 0 0.75rem -0.65rem;
 }
 
 .tray {
@@ -768,6 +828,10 @@ figure.code .copy:focus {
 
 	.still {
 		display: none;
+	}
+
+	.get {
+		align-items: start;
 	}
 }
 

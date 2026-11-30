@@ -115,7 +115,7 @@ The linker prefixes names with the name of their module. Structs and enums merge
 
 ### Generating code
 
-`--opt` runs the optimizer again after a target lowers what it has no instruction for, and `--env` picks where the code runs:
+`--opt` runs the optimizer again after a target lowers what it has no instruction for. `--env` picks where the code runs:
 
 ```sh
 skd-llc opt.sbc --opt --entry=grade -o grade.comp

@@ -77,17 +77,17 @@ template @lerp[T: Floating, N: u32]([vector; N]T, [vector; N]T, T) -> [vector; N
 | `intrinsic name` | Compile-time function evaluated by name, as `std::size_of`. |
 | `method`, `inline`, `noinline`, `early_depth_test`, `depth_greater`, `depth_less`, `file n` | Attributes and the file of the declaration. |
 
-Several results are a tuple, as in `-> (f32, u32)`, and `()` is none.
+Several results are a tuple, as in `-> (f32, u32)`. `()` is none.
 
 Templates are generic functions with a body, listed after the other functions and typed in terms of their generic parameters. Their bodies may use six opcodes ordinary functions can't:
 
 | Instruction | Meaning |
 | --- | --- |
-| `call.const @f[T, N], a, …` | Call of the template `f` with those arguments, which may be parameters of the caller. |
+| `call.const @f[T, N], a, …` | Call of the template `f` with those arguments. They may be parameters of the caller. |
 | `call.const F0, a, …` | Call of the function passed as `F0`. Through a `const fn` parameter, it's a compile-time value `if.const` can test. |
 | `pick.const op, a, …` | Operator `op` whose opcode depends on the kind of scalar of `a`, as `pick.const +` is `iadd` or `fadd`. |
 | `if.const c, %bbT, %bbE` | An `if` decided for each instance from `%k` values, literals, and `const fn` calls. Instances copy only the arm chosen. |
-| `loop.const %bbB` | Runs its body once per trip, copied once per trip in an instance. Values pass between trips through memory, and a `break` or `continue` in it belongs to the loop around it. |
+| `loop.const %bbB` | Runs its body once per trip, copied once per trip in an instance. Values pass between trips through memory. `break` and `continue` in it belong to the loop around it. |
 | `%i = iv.const s` | The loop variable of the innermost `loop.const`, `s` on the first trip, at the top of its body. |
 | `latch.const %i, n` | Ends a trip and starts the next with `n` as the loop variable. A trip that doesn't reach one is the last. |
 
@@ -102,7 +102,7 @@ Templates are generic functions with a body, listed after the other functions an
 | `image n` | bound globals | Storage image. |
 | `texture n` | bound globals | Texture or sampled texture. |
 | `sampler n` | bound globals | Sampler, in Vulkan and Metal. |
-| `heap n` | bound globals | Struct in the descriptor heap, starting at the slot constant buffer `n` holds. |
+| `heap n` | bound globals | Struct in the descriptor heap, starting at the slot in constant buffer `n`. |
 | `builtin name` | outputs | `position`, `point_size`, `clip_distance`, `cull_distance`, `viewport_id`, or `layer` of a vertex entry point, or `depth` or `sample_mask` of a fragment one. Clip and cull distances are arrays of `f32`, 8 between them. |
 
 ### Context parameters
@@ -186,15 +186,15 @@ All control flow is structured and every block ends in exactly one jump. Values 
 | `kill` | Kills the current thread without writing its outputs. |
 | `%r = phi a, b, …` | Merges a value from each edge into the block. |
 
-A PHI after an `if` has one operand per arm. One at the top of a loop body has the value from before the loop and then one per continue edge, and one after a loop has one per break edge.
+A PHI after an `if` has one operand per arm. One at the top of a loop body has the value from before the loop and then one per continue edge. One after a loop has one per break edge.
 
-The uniformity of an `if` or `loop` prints after the opcode, as in `if.thread`, and is left off for `simdgroup`.
+The uniformity of an `if` or `loop` prints after the opcode, as in `if.thread`. It's left off for `simdgroup`.
 
 ## Instructions
 
 Opcodes ending in `.const` are resolved when instances are made. Opcodes ending in `.virt` exist only in Shokado IR and lowering replaces them. No code generator sees either kind.
 
-Operands of arithmetic, bitwise, and logic instructions have the type of the result, and any of two or more can be a scalar of the lane type instead. Signed and unsigned integers share opcodes except where the bits of the result differ.
+Operands of arithmetic, bitwise, and logic instructions have the type of the result. Any of two or more can be a scalar of the lane type instead. Signed and unsigned integers share opcodes except where the bits of the result differ.
 
 ### Arithmetic
 
@@ -245,7 +245,7 @@ The functions of GLSL.std.450 and the float functions Metal and Direct3D 12 add.
 | `fnextafter a, b` | The next float after `a` toward `b`, or `b` when they are equal. |
 | `fmodf a` | Two results: the fraction and the whole part, both with the sign of `a`. |
 | `ffrexp a` | Two results: the significand from `0.5` up to `1.0` and the exponent in `i32` lanes. |
-| `fldexp a, e` | `a` times 2 raised to `e`, which has `i32` lanes. |
+| `fldexp a, e` | `a` times 2 raised to `e`. `e` has `i32` lanes. |
 | `filogb a` | The exponent of `a` in `i32` lanes, counting subnormals, with the least `i32` for zero and NaN and the greatest for infinities. |
 | `ilsb a` | Bit number of the lowest set bit, or `-1` for zero. |
 | `imsb a`, `umsb a` | Bit number of the highest bit unlike the sign bit, or of the highest set bit. `-1` where there is none. |
@@ -270,8 +270,8 @@ The integer functions Metal and Direct3D 12 add. Scalars aren't spread and integ
 | `brev a` | The bits in reverse order. |
 | `iclz a`, `ictz a` | Number of zeros above the highest set bit or below the lowest, or the width for zero. |
 | `irotate a, n` | `a` rotated left by `n` modulo the width. |
-| `iaddsat a, b`, `uaddsat a, b`, `isubsat a, b`, `usubsat a, b` | `a + b` and `a - b` held at the limits of the type. |
-| `imadsat a, b, c`, `umadsat a, b, c` | `a * b + c` held at the limits of the type. |
+| `iaddsat a, b`, `uaddsat a, b`, `isubsat a, b`, `usubsat a, b` | `a + b` and `a - b` clamped to the limits of the type. |
+| `imadsat a, b, c`, `umadsat a, b, c` | `a * b + c` clamped to the limits of the type. |
 | `iabsdiff a, b`, `uabsdiff a, b` | Distance between `a` and `b`, in the unsigned type of their width. |
 | `ihadd a, b`, `uhadd a, b`, `irhadd a, b`, `urhadd a, b` | `(a + b) >> 1` and `(a + b + 1) >> 1`, without overflow. |
 | `imulhi a, b`, `umulhi a, b` | High half of the product at twice the width. |
@@ -323,7 +323,7 @@ A comparison gives a `b32` with the lanes of the wider operand. Enums and domain
 
 | Instruction | Meaning |
 | --- | --- |
-| `convert a` | `a` converted lane by lane to the scalar type of the result. Enums and domains convert to and from scalars, and numbers never convert to booleans. |
+| `convert a` | `a` converted lane by lane to the scalar type of the result. Enums and domains convert to and from scalars. Numbers never convert to booleans. |
 | `bitcast a` | The same bits as an integer or float scalar or vector type of the same size. |
 | `packsnorm4x8 v`, `packunorm4x8 v` | `f32x4` to `u32`, each lane clamped and scaled to 8 signed or unsigned normalized bits. |
 | `packsnorm2x16 v`, `packunorm2x16 v`, `packhalf2x16 v` | `f32x2` to `u32`, each lane as 16 normalized bits or as an `f16`. |
@@ -354,7 +354,7 @@ Packing puts the first lane in the lowest bits.
 | `input name` | Builtin of the entry point. |
 | `access p, $k`, `access p, i` | Reference to a member or element of what `p` refers to, in the same memory. |
 | `load p` | Value behind `p`. |
-| `store p, v` | Writes `v` behind `p`, which is not in constant memory. |
+| `store p, v` | Writes `v` behind `p`. `p` is not in constant memory. |
 
 ### Images
 
@@ -405,11 +405,11 @@ Packing puts the first lane in the lowest bits.
 
 ## Effects
 
-Every instruction is pure, convergent, or impure, and passes go by the effect rather than the opcode.
+Every instruction is pure, convergent, or impure. Passes go by the effect rather than the opcode.
 
 - Convergent: the derivatives, and `sample`, `samplecmp`, `querylod`, and their sparse forms, whose level comes from derivatives. They never move into or out of control flow.
 - Impure: `store`, `imgstore`, `demote`, `ishelperlane`, control flow, the `.const` opcodes but `pick.const`, and calls to imports.
-- A `call` has the effects of its callee, and everything else is pure.
+- `call` has the effects of its callee. Everything else is pure.
 </script>
 </body>
 </html>

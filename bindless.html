@@ -87,17 +87,17 @@ let texel = material.albedo[0, 0] * material.tint;
 
 ### Explicit bindless
 
-Explicit bindless skips the load. The descriptors live in a descriptor heap and the shader computes the slot it wants, one indirection:
+With explicit bindless there's no load. The descriptors live in a descriptor heap and the shader computes the slot it wants, one indirection:
 
 - Direct3D 12: `ResourceDescriptorHeap` and `SamplerDescriptorHeap` from Shader Model 6.6.
 - Vulkan: `VK_EXT_descriptor_heap`.
 - Metal and OpenGL: nothing like it yet.
 
-This is the modern way and what new code should use. You'd think a heap would let you put anything in it, the way a Metal argument buffer does. On hardware like NVIDIA's the texture unit reads descriptors from a fixed pool for resources and a smaller one for samplers, and a heap is pretty much that pool handed to you. That's why there are two heaps, why the sampler heap is so small, and why heaps hold nothing but descriptors.
+This is the modern way and what new code should use. You'd think a heap would let you put anything in it, the way a Metal argument buffer does. On hardware like NVIDIA's the texture unit reads descriptors from a fixed pool for resources and a smaller one for samplers. Heaps are pretty much that pool handed to you. That's why there are two heaps, why the sampler heap is so small, and why heaps contain nothing but descriptors.
 
 ## Heaps in Bento
 
-Structs that contain only resources, or only samplers, are bound as a heap by putting `heap` on a constant buffer:
+You bind structs that contain only resources, or only samplers, as a heap by putting `heap` on a constant buffer:
 
 ```bento
 struct Textures {
@@ -123,14 +123,14 @@ fn shade(fs: Draw) -> Pixel {
 }
 ```
 
-Constant buffer 0 doesn't contain the textures. It contains one `u32`, the slot where `Textures` starts in the resource heap, and every field and index after that is arithmetic on the slot. Reading `fs.textures.albedo[fs.which]` turns into:
+Constant buffer 0 doesn't contain the textures. It contains one `u32`, the slot where `Textures` starts in the resource heap. Every field and index after that is arithmetic on the slot. Reading `fs.textures.albedo[fs.which]` turns into:
 
 | API | Read | Where the starting slot comes from |
 | --- | --- | --- |
 | Direct3D 12 | `ResourceDescriptorHeap[base + which]` | a root constant |
 | Vulkan | slot `base + which` of `ResourceHeapEXT` | push data |
 
-The rules follow from what a heap is. A heap struct contains only resources or only samplers. It never holds data or sampled textures, and those are joined in the shader from one of each. Only constant buffers can be heaps. Heaps have no length of their own, and the last field of a heap struct can be an array without one, such as `[array; _][texture; 2]f32`. Material tables then grow without compiling the shader again.
+The rules follow from what a heap is. A heap struct contains only resources or only samplers. It never contains data or sampled textures. Sampled textures are joined in the shader from one of each. Only constant buffers can be heaps. Heaps have no length of their own. The last field of a heap struct can be an array without one, such as `[array; _][texture; 2]f32`. Material tables then grow without compiling the shader again.
 
 ### Untyped textures and images
 
@@ -146,7 +146,7 @@ let fog = sample_fog(fs.heap.textures[m.volume], at);
 let ids = fs.heap.textures[m.ids] as [texture; 2]u32;
 ```
 
-It settles from a `let` with a type, an argument, a field, `as`, or the other side of a `?:`, and a method call on one is an error until it has a type. An untyped `texture` never settles to an image. When textures and images share one range of slots, bind a heap struct for each over the same constant buffer:
+Its type comes from a `let` with a type, an argument, a field, `as`, or the other side of a `?:`. Method calls on one are errors until it has a type. Untyped textures never become images. When textures and images share one range of slots, bind a heap struct for each over the same constant buffer:
 
 ```bento
 struct Textures { slots: [array; _]texture }
@@ -160,7 +160,7 @@ struct Draw {
 
 ## Slots
 
-Slots don't have to come from a heap struct. Any `u32` converts to a handle with `as`, as a slot in the resource heap, or the sampler heap for samplers, and `as u32` gives the slot back:
+Slots don't have to come from a heap struct. You can convert any `u32` to a handle with `as`, as a slot in the resource heap, or the sampler heap for samplers. `as u32` gives the slot back:
 
 ```bento
 let albedo = material.albedo as [texture; 2]f32;
@@ -168,21 +168,21 @@ let filter = material.filter as sampler;
 let texel = [sampled; 2]f32 { albedo, filter }.sample(uv);
 ```
 
-Heap structs do the same arithmetic for you: `fs.textures.albedo[fs.which]` is `(base + which) as [texture; 2]f32`.
+With heap structs the same arithmetic is done for you: `fs.textures.albedo[fs.which]` is `(base + which) as [texture; 2]f32`.
 
 ## Mixing them
 
-Bound textures, implicit bindless, and explicit bindless can all be used in the same entry point. The two models only differ in where the number comes from, and where the target has a heap, handles stored in buffers are slots in that heap. A texture can come from the heap on one path and from a buffer on the other:
+Bound textures, implicit bindless, and explicit bindless can all be used in the same entry point. The two models only differ in where the number comes from. Where the target has a heap, handles stored in buffers are slots in that heap. A texture can come from the heap on one path and from a buffer on the other:
 
 ```bento
 let t = fs.which > 3 ? fs.textures.albedo[fs.which] : fs.overrides[fs.which];
 ```
 
-Here `overrides` is a buffer of textures. Textures bound to an entry point are the exception. They have no slot, and a value can't be a bound texture on one path and a texture from memory on the other.
+Here `overrides` is a buffer of textures. Textures bound to an entry point are the exception. They have no slot and can't be mixed with textures from memory this way.
 
 ## Without heaps
 
-Vulkan without `VK_EXT_descriptor_heap` has no heap, and a slot indexes the descriptor arrays of implicit bindless instead. OpenGL and Metal have only implicit bindless, and heap structs and slots are errors there.
+Vulkan without `VK_EXT_descriptor_heap` has no heap. Slots index the descriptor arrays of implicit bindless instead. OpenGL and Metal have only implicit bindless. Heap structs and slots are errors there.
 
 ## Non-uniform indices
 
@@ -193,16 +193,16 @@ Indices that differ between threads of a simdgroup have to be marked:
 | Vulkan | `NonUniform` on the index and the descriptor in SPIR-V |
 | Direct3D 12 | `NonUniformResourceIndex` in HLSL, the non-uniform flag of the handle in DXIL |
 | Metal | none needed |
-| OpenGL | none, and an index not proven uniform is an error |
+| OpenGL | none: an index not proven uniform is an error |
 
-Without a marking the driver may use the index of the first thread for all of them. `std::nuri` marks an index or a handle that differs between threads, and it is Bento's `NonUniformResourceIndex`:
+Without a marking the driver may use the index of the first thread for all of them. You mark an index or a handle that differs between threads with `std::nuri`, Bento's `NonUniformResourceIndex`:
 
 ```bento
 let decal = fs.decals[fs.which];
 let texture = std::nuri(decal.texture);
 ```
 
-Everything computed from a marked value stays marked. A handle passed to a function is marked inside it, since the marking isn't followed through calls. Bento also marks every index the [uniformity](uniformity.html) analysis can't prove uniform.
+Everything computed from a marked value stays marked. Marks aren't followed through calls: handles passed to a function are marked inside it. Bento also marks every index the [uniformity](uniformity.html) analysis can't prove uniform.
 </script>
 </body>
 </html>

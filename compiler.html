@@ -18,11 +18,11 @@ bento-c
 bento-lsp
 : Language server for diagnostics, hover, definitions, and outlines.
 
-Linking and generating code for a target are done by the [tools](toolchain.html) of Shokado. `bento-c --help` lists its options, among them `--opt` and `--gen` to see the optimized IR or the code for one entry point, and `--steps` and `--memory` to raise the limits on code run at compile time.
+Linking and generating code for a target are done by the [tools](toolchain.html) of Shokado.
 
 ## Diagnostics
 
-`bento-c` reports every error in a file in one run. Errors read the way rustc prints them: the problem first, a `note` when it needs explaining, and a `help` with the fix.
+Bento provides rich, expressive diagnostics for errors.
 
 ```bento glow.bento
 import std;

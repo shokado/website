@@ -15,9 +15,13 @@
 
 ## Structured control flow
 
-Control flow in Shokado IR is structured, the way SPIR-V and GLSL require it to be. There's no control flow graph and no goto: the arms of an `if` and the body of a `loop` belong to the instruction itself. Each block ends in exactly one jump: `yield` to continue after the `if`, `break` or `continue` for the surrounding loop, `return`, or `kill`. Where LLVM finds loops by computing dominators, Shokado finds them by walking a tree.
+Control flow in Shokado IR is structured. There's no control flow graph and no goto: the arms of an `if` and the body of a `loop` belong to the instruction itself. Each block ends in exactly one jump: `yield` to continue after the `if`, `break` or `continue` for the surrounding loop, `return`, or `kill`.
 
-Values aren't passed through jumps. They're merged by PHIs instead. A PHI after an `if` has one operand per arm, a PHI at the top of a loop has the entry value followed by one operand per `continue` in edge order, and a PHI after a loop has one per `break`.
+Shokado IR is in SSA form. Values from different paths meet at PHIs instead of being passed through jumps. A PHI has an operand for each way in:
+
+- After an `if`, one per arm.
+- At the top of a loop, the entry value and then one per `continue`, in edge order.
+- After a loop, one per `break`.
 
 ```bento sum.bento
 module demo;
@@ -91,7 +95,7 @@ Printed IR flattens the nesting out under labels. `%r` is a value, `%bb` a block
 
 ## Instructions and types
 
-The [IR reference](ir-reference.html) lists every instruction, type, and printed form. Arithmetic is only split into signed, unsigned, and float where the bits differ: there's one `iadd` for both kinds of integer, but `idiv` and `udiv` are separate. Builtins such as `min` and `abs` are opcodes that fold like any other instruction, not opaque calls. The instructions cover the builtins of GLSL, HLSL, and MSL together. A target missing one gets a [polyfill](targets.html#polyfills). Literals are operands rather than instructions of their own as in SPIR-V.
+The [IR reference](ir-reference.html) lists every instruction, type, and printed form. Arithmetic is only split into signed, unsigned, and float where the bits differ: there's one `iadd` for both kinds of integer, but `idiv` and `udiv` are separate. Builtins such as `min` and `abs` are opcodes that fold like any other instruction. The instructions cover the builtins of GLSL, HLSL, and MSL together. A target missing one gets a [polyfill](targets.html#polyfills). Literals are operands rather than instructions of their own as in SPIR-V.
 
 The IR has the same types as Bento. Fast-math flags are set once per block rather than on every instruction. Functions record the uniformity and the stages they may be called from.
 
@@ -128,7 +132,7 @@ Any program can build IR through the public builder, much as frontends build LLV
 
 ## Verification
 
-Bytecode is verified before any tool uses it, and the passes and generators depend on what the verifier guarantees: operands defined before use, well formed control flow and types, and calls and bindings allowed by their stages and uniformity. Images are used in place with nothing copied, and every offset, alignment, and length is checked before it's trusted.
+Every tool verifies bytecode before using it. After that, the passes and generators trust what the verifier guarantees.
 
 ```text skd-val
 oldver.sbc: error: not an IR image from this build of Shokado
@@ -140,7 +144,7 @@ ptr.sbc: error: the IR image is damaged: a pointer points outside it or into ano
 
 Modules are saved to `.sbc` images as one flat block of offsets that loads back with a single read. Unlike LLVM bitcode, there's nothing to decode on the way in. The same module always saves to the same bytes.
 
-Most compilers throw their IR away once code is generated. Shokado bytecode is a delivery format instead. Imports a link leaves unresolved stay imports for a later link, and shaders compiled from source, IR built by other programs, and modules compiled offline can all be linked together. `skd-strip` removes the file table and every location without changing the generated code.
+Most compilers throw their IR away once code is generated. Shokado bytecode is a delivery format instead. Imports a link leaves unresolved stay imports for a later link. Shaders compiled from source, IR built by other programs, and modules compiled offline can all be linked together. `skd-strip` removes the file table and every location without changing the generated code.
 
 ```ir skd-dis partial.sbc
 import bits

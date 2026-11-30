@@ -15,7 +15,7 @@
 
 ## Example
 
-In Bento the entry point of your shader receives its inputs as one struct parameter and returns its outputs as another struct. Attributes on the fields describe the bindings.
+In Bento the entry point of your shader receives its inputs as one struct parameter and returns its outputs as another struct. Attributes on the fields are used to describe bindings.
 
 ```bento hello.bento
 import std;
@@ -50,22 +50,20 @@ Structs with bindings can only appear as the parameter or result of an entry poi
 | Vectors | `f32x3`, `u8x4`, `b32x2` | 2 to 4 lanes of any scalar |
 | Matrices | `f32x4x4`, `f16x2x3` | floats only, columns first as in GLSL |
 
-Booleans of every width contain only `true` and `false`. Like integers of different widths, they only meet through `as`.
-
-The short names spell a general bracketed form: `f32x3` is `[vector; 3]f32` and `f32x4x3` is `[matrix; 4][vector; 3]f32`. You only need the bracketed form when a size comes from a constant or a `const` parameter.
+Booleans of every width contain only `true` and `false`. Like integers of different widths, they can only be converted with a cast.
 
 ### Named types
 
 Structs, enums, and domains are nominal. Two declarations with the same contents are still different types. Aliases aren't: `type Color = f32x4;` just gives `f32x4` another name. All four can also be declared inside a function body.
 
-Writing `...` in a struct includes the fields of another struct. It isn't inheritance and doesn't make a subtype.
+You can write `...` in a struct to include the fields of another struct. It isn't inheritance and doesn't make a subtype.
 
 ```bento
 struct Pair { first: f32, second: f32 }
 struct Triple { ...Pair, third: f32 }
 ```
 
-Fields can have a struct written in place as their type. It's a struct of its own, named after the field, so `life` below is a `Particle.life`. Generic structs can't have one.
+You can write a struct in place as the type of a field. It's a struct of its own, named after the field: `life` below is a `Particle.life`. Generic structs can't have one.
 
 ```bento
 struct Particle {
@@ -76,7 +74,7 @@ struct Particle {
 
 Enums are `i32` unless another integer type follows the name, as in `enum Mode : u8 { Flat = 1, Lit = 2 }`.
 
-Domains are types whose values are exactly the ones you list, as single values and ranges. `a..=b` includes `b`, `a..<b` stops before it, and `a..` has no end.
+Domains are types whose values are exactly the ones you list, as single values and ranges. `a..=b` is inclusive, i.e. `[a, b]`, `a..<b` is exclusive, i.e. `[a, b)`, and `a..` is an open range.
 
 ```bento
 domain Tap : i32 { -2..=2 }
@@ -84,11 +82,11 @@ domain Power : u32 { 1, 2, 4, 8 }
 domain Mip : f32 { 0.25, 0.5, 1.0 }
 ```
 
-Constants convert to a domain only when their value is in it, and `let t: Tap = 3;` is an error. Run-time values convert with `as` unchecked, and one outside the domain is undefined, like an index out of range. An enum is just a domain whose values have names.
+Constants convert to a domain only when their value is in it. `let t: Tap = 3;` is an error. Run-time values convert with `as` unchecked. One outside the domain is undefined, like an index out of range. An enum is just a domain whose values have names.
 
 ### Indexed types
 
-Every type written `[kind; parameter]T` is an *indexed type*: indexing it gives a `T`, and types read left to right in the order you index them. Each one has a set of keys, and one rule over those keys covers indexing, initializers, and `for ... in`. A positional initializer lists a value for every key in order, a keyed one writes `KEY = value`, and a range key like `0..<4 = 1.0` covers every key in the range. Structs take keyed initializers too, keyed by `.field`. Missing, unknown, and repeated keys are errors.
+Every type written `[kind; parameter]T` is an *indexed type*: indexing it gives a `T`. Types read left to right in the order you index them. Each one has a set of keys. One rule over those keys covers indexing, initializers, and `for ... in`. In an initializer you either list a value for every key in order or write `KEY = value` for each. You can set every key in a range at once, as in `0..<4 = 1.0`. Struct initializers can be keyed by `.field` too. Missing, unknown, and repeated keys are errors.
 
 | Type | Keys | Gives |
 | --- | --- | --- |
@@ -101,13 +99,13 @@ Every type written `[kind; parameter]T` is an *indexed type*: indexing it gives 
 
 ### Arrays
 
-Arrays are indexed by integers of any type. `[array; _]T` has no length and only lives in storage memory, like an unsized array in a GLSL buffer block. `[array; ?]T` counts its length from the initializer, as in `[array; ?]u32 { ...1..=4, 8, 16 }`. In a value, `a..<b` and `a..=b` are constant arrays of the integers in the range, so `for i in 0..<4` counts and `...1..=4` spreads them. Lengths can be written with arithmetic, on generic parameters too: `[array; N + M]T` and `[array; M + N]T` are the same type.
+Arrays are indexed by integers of any type. `[array; _]T` has no length and only lives in storage memory, like an unsized array in a GLSL buffer block. The length of `[array; ?]T` comes from the initializer, as in `[array; ?]u32 { ...1..=4, 8, 16 }`. In a value, `a..<b` and `a..=b` are constant arrays of the integers in the range. You can count with `for i in 0..<4` and spread them with `...1..=4`. Lengths can be written with arithmetic, on generic parameters too: `[array; N + M]T` and `[array; M + N]T` are the same type.
 
 ### Tables
 
 A table is an array indexed by a domain of its own rather than by every value of an integer type. Other languages call this a sparse array, or an enumerated array when the domain is an enum. Once a domain can mix numbers and named enumerators, the two turn out to be one thing.
 
-A blur kernel with taps from -2 to 2 is the classic case. In GLSL it's a plain array with the offset tracked by hand at every index. Here the table only accepts a `Tap`, and a stray `i32` index is a compile error. A run-time `Tap` becomes its position through `rank`, and every target lowers that to the `+ 2` you'd otherwise write. Constant taps fold to the weight, and `total` disappears once the `const for` is unrolled:
+For example, let's say we wanted to write a blur kernel with taps from -2 to 2. In GLSL it's a plain array with the offset tracked by hand at every index. In Bento you can only index the table with a `Tap`. The position of a run-time `Tap` is `rank(t)`, the same `+ 2` you'd otherwise write. Constant taps fold to the weight. `total` disappears once the `const for` is unrolled:
 
 ::: pair
 ```bento before
@@ -154,7 +152,7 @@ fn @total() -> f32 export file 0
 ```
 :::
 
-Tables over an enum are indexed by enumerator, and `.Name` resolves as it does anywhere the enum is known. Keyed and range initializers suit lookup tables and step functions:
+Tables over an enum are indexed by enumerator. Keyed and range initializers suit lookup tables and step functions:
 
 ```bento
 enum Axis { X, Y, Z }
@@ -201,11 +199,11 @@ strict.bento:4:15: error: expected 'f32' but found 'i32'
 strict.bento:5:10: error: '+' cannot be used on 'f32' and 'i32'
 ```
 
-Integer literals come in decimal, `0x` hex, `0b` binary, and `0o` octal, with `_` between digits. Negated literals still count as literals, and `-128` is a valid `i8`.
+Integer literals come in decimal, `0x` hex, `0b` binary, and `0o` octal, with `_` between digits. Negated literals still count as literals: `-128` is a valid `i8`.
 
 ## Swizzles, selectors, and spreads
 
-Swizzles take up to four lanes from `xyzw` or `rgba`, and unlike GLSL they can contain `0` and `1`. Any swizzle without repeats or constants can be assigned to.
+You can swizzle up to four lanes from `xyzw` or `rgba`. Unlike in GLSL, they can contain `0` and `1`. Any swizzle without repeats or constants can be assigned to.
 
 ```bento
 let opaque = color.rgb1;
@@ -216,7 +214,7 @@ w.xz = normal.yx;
 
 A bare `.Name` is an enumerator of whatever enum the context gives: an argument, an initializer element, a table index, or the other side of a comparison.
 
-`...` spreads a vector, struct, array, or the results of a call anywhere a comma-separated list goes. Vector initializers accept smaller vectors as lanes without it, as in `f32x4 { px.uv, glow, 1.0 }`.
+You can spread a vector, struct, array, or the results of a call with `...` anywhere a comma-separated list goes. Vector initializers can have smaller vectors as lanes without it, as in `f32x4 { px.uv, glow, 1.0 }`.
 
 ```bento
 let darker = f32x4 { ...rgb * 0.5, alpha };
@@ -226,9 +224,9 @@ let texel = cs.src[...d.thread.id.xy];
 
 ## Destructuring
 
-`let` can take a value apart into names, in order. Brackets bind the elements of an array, vector, matrix, or table, braces bind the fields of a struct, and parentheses bind the results of a call. Braces go by position, the way `Pair { a, b }` fills a struct, rather than by name as in JavaScript. In GLSL and HLSL taking a matrix apart is a line per column.
+You can split a value into names with `let`, in order. Use brackets for the elements of an array, vector, matrix, or table, braces for the fields of a struct, and parentheses for the results of a call. Fields are matched by position, as in `Pair { a, b }`, rather than by name as in JavaScript. In GLSL and HLSL taking a matrix apart is a line per column.
 
-Patterns nest. `_` skips one item and a closing `...` skips the rest. Nothing else is skipped: three names for a struct with four fields is an error. Destructuring a reference gives references, following the same rule as `for x in &y`. Below, `first` is `&weights[0]` and `second` is `&weights[1]`.
+Patterns nest. You skip one item with `_` and the rest with a closing `...`. Nothing else can be skipped: three names for a struct with four fields is an error. Destructuring a reference gives references, following the same rule as `for x in &y`. Below, `first` is `&weights[0]` and `second` is `&weights[1]`.
 
 ```bento
 let {position, normal, ...} = vertex;
@@ -241,7 +239,7 @@ let [first, second, ...] = &weights;
 
 ## Bit patterns
 
-Fields packed into an integer turn up all over shaders: normals in 10:10:10:2, sort keys, flags beside an index. GLSL has `bitfieldExtract` and `bitfieldInsert`, with every offset worked out by hand. HLSL has only shifts and masks. A bit pattern writes the layout once from bit 0 up and leaves the offsets to Bento.
+Fields packed into an integer turn up all over shaders: normals in 10:10:10:2, sort keys, flags beside an index. GLSL has `bitfieldExtract` and `bitfieldInsert`, with every offset worked out by hand. HLSL has only shifts and masks. With a bit pattern you write the layout once from bit 0 up and leave the offsets to Bento.
 
 ```bento
 let <r:10, g:10, b:10, a:2> = rgb10a2;
@@ -250,9 +248,9 @@ let key: u32 = <cell.x:11, cell.y:11, depth:10>;
 let word: u32 = <(base + i):16, 0xFF:8, flags:8>;
 ```
 
-After `let`, a bit pattern unpacks an integer or integer vector into fields of the same type. Fields of a signed integer are sign-extended. As a value, a bit pattern packs its fields into the integer its context asks for: an annotated `let`, an assignment, a `return`, an initializer, or `as`. `_` and the bits above the last field are ignored when unpacking and zero when packing. A constant that doesn't fit its field is an error. A value known only at run time keeps its low bits.
+You can unpack an integer or integer vector into fields of the same type with a bit pattern after `let`. Fields of a signed integer are sign-extended. You can also pack fields into an integer by writing a bit pattern as a value where the context gives the type: an annotated `let`, an assignment, a `return`, an initializer, or `as`. `_` and the bits above the last field are ignored when unpacking and zero when packing. Constants that don't fit their field are errors. Values known only at run time are masked to their field.
 
-Widths are constants. Values other than names, literals, calls, and members go in parentheses. Every lane of a vector has the same layout. A scalar value fills all of them. Bit patterns nest inside other patterns, as in `let [<lo:16, hi:16>, mask] = words;`.
+Widths are constants. Values other than names, literals, calls, and members go in parentheses. Every lane of a vector has the same layout. Scalar values are used for every lane. Bit patterns nest inside other patterns, as in `let [<lo:16, hi:16>, mask] = words;`.
 
 ## Operators
 
@@ -274,17 +272,17 @@ Precedence follows Go rather than C. In C `a & b == c` means `a & (b == c)`, alm
 | Or | `\|\|` |
 | Conditional | `c ? a : b`, right to left |
 
-`x ** n` multiplies `x` by itself for a constant `n`. Between matrices and vectors `*` is the linear algebra product, as in GLSL. Comparing vectors gives `b32` vectors, and `any` and `all` reduce them, as in `any a < b || all c > d` where GLSL needs `any(lessThan(a, b))`. Only the chosen side of `c ? a : b` runs.
+`x ** n` is `x` multiplied by itself `n` times, for a constant `n`. Between matrices and vectors `*` is the linear algebra product, as in GLSL. Comparing vectors gives `b32` vectors. You reduce them with `any` and `all`, as in `any a < b || all c > d` where GLSL needs `any(lessThan(a, b))`. Only the chosen side of `c ? a : b` runs.
 
-`x @ lane` reads `x` from another lane of the simdgroup, with `lane` a `u32`. It's a shuffle, and a broadcast once the lane is a constant. Like the simdgroup functions, it needs simdgroup uniformity where it runs, so a butterfly step is just `v += v @ (lane ^ m)`, and `v @= 0` hands every lane the first lane's value.
+`x @ lane` is `x` from another lane of the simdgroup, with `lane` a `u32`. It's a shuffle, or a broadcast once the lane is a constant. Like the simdgroup functions, it needs simdgroup uniformity where it runs. Butterfly steps are just `v += v @ (lane ^ m)`. After `v @= 0` every lane has the first lane's value.
 
-`as` converts between numbers, from bools to numbers, between vectors and matrices of the same shape, and between enums or domains and their underlying types. Numbers never convert to bools. Write `x != 0` instead.
+You can convert with `as` between numbers, from bools to numbers, between vectors and matrices of the same shape, and between enums or domains and their underlying types. Numbers never convert to bools. Write `x != 0` instead.
 
-Integers are two's complement and wrap, signed or not. The smallest signed value divided by -1 is the exception: it's undefined at run time, the same as dividing by zero, and both are errors when the values are known while compiling. So are constant shifts past the bit width and constant indices out of range.
+Integers are two's complement and wrap, signed or not. The smallest signed value divided by -1 is the exception: it's undefined at run time, the same as dividing by zero. Both are errors when the values are known while compiling. So are constant shifts past the bit width and constant indices out of range.
 
 ## Control flow
 
-As in Go and Rust, conditions of `if` and `for` have no parentheses and their arms are always blocks. An `if` header can start with a `let` or `const` scoped to the whole chain.
+As in Go and Rust, conditions of `if` and `for` have no parentheses and their arms are always blocks. You can start an `if` header with a `let` or `const` scoped to the whole chain.
 
 ```bento
 fn classify(x: f32) -> i32 {
@@ -298,15 +296,15 @@ fn classify(x: f32) -> i32 {
 }
 ```
 
-`for` is the only loop: `for init; condition; step`, `for condition`, `for x in X`, or a bare `for`. `for x in X` walks the keys of an enum or a domain in order, or the elements of an array or a vector, and `const for x in X` unrolls the same walk. Each pass binds `x` the way `let` would, so the usual reference rules apply: `for x in y` binds `let x = y[i]` from `y` read once, and `for x in &y`, or a `y` that is already a reference, binds `let x = &y[i]`, which `*x` reads and writes through. Braces in a header start the block, so a literal after `in` goes in parentheses, as in `for v in (f32x3 { 1, 2, 3 })`. A bare `for` that can never end is an error, and functions with results can't run off the end.
+`for` is the only loop: `for init; condition; step`, `for condition`, `for x in X`, or a bare `for`. With `for x in X` you walk the keys of an enum or a domain in order, or the elements of an array or a vector. `const for x in X` is the same walk unrolled. On each pass `x` is bound as if by `let`: `for x in y` is `let x = y[i]` with `y` read once, and `for x in &y`, or a `y` that is already a reference, is `let x = &y[i]`. Braces in a header start the block. Literals after `in` go in parentheses, as in `for v in (f32x3 { 1, 2, 3 })`. Bare `for` loops that can never end are errors. Functions with results can't run off the end.
 
-A uniformity qualifier before an `if` or `for` says how much of the machine agrees on its condition: `thread`, `simdgroup` (the default), or `workgroup`. Derivatives are errors where threads may have diverged, as [uniformity](uniformity.html) explains.
+With a uniformity qualifier before an `if` or `for` you say how much of the machine agrees on its condition: `thread`, `simdgroup` (the default), or `workgroup`. Derivatives are errors where threads may have diverged, as [uniformity](uniformity.html) explains.
 
 ### Kill and demote
 
-Fragment shaders have two ways to throw away a fragment. `kill` stops the thread right there. `demote` turns it into a *helper thread* that runs to the end with its outputs and writes thrown away, still there for the derivatives of its quad. Derivatives after a `kill` in divergent code are an error.
+Fragment shaders have two ways to throw away a fragment. With `kill` you stop the thread right there. With `demote` you turn it into a *helper thread* that runs to the end with its outputs and writes thrown away, still there for the derivatives of its quad. Derivatives after a `kill` in divergent code are an error.
 
-Most shading languages only have `discard`, and which of the two it means depends on the API and sometimes its version:
+Most shading languages only have `discard`. Which of the two it means depends on the API and sometimes its version:
 
 | API | What `discard` does |
 | --- | --- |
@@ -321,7 +319,7 @@ Bento gives you both and their meaning never changes. Where a target lacks one, 
 
 ## Functions and results
 
-Functions can be overloaded on their parameters, their results, and the memory spaces of references. A `.Name` argument picks the overload whose enum has that enumerator. Where GLSL and HLSL use `out` parameters, Bento functions return several results.
+Functions can be overloaded on their parameters, their results, and the memory spaces of references. With a `.Name` argument you pick the overload whose enum has that enumerator. Where GLSL and HLSL use `out` parameters, Bento functions return several results.
 
 ```bento
 fn split(c: f32x4) -> (f32x3, f32) {
@@ -338,11 +336,11 @@ fn tour(c: f32x4) -> f32 {
 }
 ```
 
-A parameter written `const`, as in `fn spin(at: f32x2, const turns: u32) -> f32x2`, only accepts an argument known at compile time. Each distinct argument gives `spin` an instance in which `turns` is a constant that can size an array or choose a `const if` arm. `const` parameters can be of any type, such as `f32`, an enum, or a struct.
+You can only pass arguments known at compile time to parameters written `const`, as in `fn spin(at: f32x2, const turns: u32) -> f32x2`. `spin` has an instance for each distinct argument, in which `turns` is a constant you can use as an array length or a `const if` condition. `const` parameters can be of any type, such as `f32`, an enum, or a struct.
 
 ### Function types
 
-Functions can be passed to other functions. A function type is written like a declaration with no name or body, as in `fn(f32) -> f32`.
+Functions can be passed to other functions. You write function types like a declaration with no name or body, as in `fn(f32) -> f32`.
 
 ```bento
 fn apply(cb: fn(i32) -> i32, x: i32) -> i32 {
@@ -361,11 +359,11 @@ let c = apply(PICK, 10) + PICK(1);
 
 GPUs have no function pointers and a function is a value only while compiling. It can be passed, given to a `const`, or chosen with `?`, but never stored or returned. Functions that accept one are generic: `apply(twice, 10)` calls an instance of `apply` that calls `twice` directly.
 
-`f!(...)` refers to `f` without calling it, with its `const` parameters filled in and `_` for the rest. `spin!(_, 4)` is a `fn(f32x2) -> f32x2` that always turns 4 times. It isn't a closure, just the instance `spin(x, 4)` calls.
+With `f!(...)` you refer to `f` without calling it, with its `const` parameters filled in and `_` for the rest. `spin!(_, 4)` is a `fn(f32x2) -> f32x2` that always turns 4 times. It isn't a closure, just the instance `spin(x, 4)` calls.
 
 ## Methods
 
-Methods are functions whose first parameter is named `self`, and `c.luminance()` is the same call as `luminance(c)`. There's no `impl` block. When `self` is a reference, Bento makes the reference for you.
+Methods are functions whose first parameter is named `self`. `c.luminance()` is the same call as `luminance(c)`. There's no `impl` block. When `self` is a reference, Bento makes the reference for you.
 
 ```bento
 struct Particle { position: f32x3, speed: f32 }
@@ -384,11 +382,11 @@ fn step(p: &storage Particle, color: f32x4, dt: f32) -> f32 {
 }
 ```
 
-Methods can be declared on any type in any module, built-in types included, and method calls look through every import.
+You can declare methods on any type in any module, built-in types included. Methods are found through every import.
 
 ## Compile-time code
 
-In Bento `const` always means known at compile time. A `const` declaration is computed while compiling, `const if` and `const for` are decided and unrolled then, and a [`const` parameter](#functions-and-results) only accepts arguments known then.
+In Bento `const` always means known at compile time. `const` declarations are computed while compiling, `const if` and `const for` are decided and unrolled then, and [`const` parameters](#functions-and-results) need arguments known then.
 
 ```bento
 const FIBONACCI = (f32x2x2 { 1, 1, 1, 0 } ** 10)[0].x;
@@ -417,7 +415,7 @@ fn soften(c: f32x4) -> f32x4 {
 
 [Uber shaders](uber.html) are written the same way, over the members of a `feature`.
 
-A `const fn` called with constant arguments runs at compile time on Shokado's VM. Called with run-time arguments it's an ordinary function. It can only call other `const fn`s and builtins without effects, and what would be undefined on a GPU, such as an index out of range, is an error with a note at every call that led there.
+`const fn`s called with constant arguments run at compile time on Shokado's VM. Called with run-time arguments they're ordinary functions. They can only call other `const fn`s and builtins without effects. What would be undefined on a GPU, such as an index out of range, is an error with a note at every call that led there.
 
 ```bento
 const fn fib(n: u32) -> u32 {
@@ -434,7 +432,7 @@ const fn fib(n: u32) -> u32 {
 const FIB = fib(10);
 ```
 
-In a generic body, a `const if`, a `const for`, and a `const fn` call can depend on a `const` parameter or a type parameter. The body is checked once, and each of them is decided when an instance is made, so a `const for` there can use any condition and step. A loop still running at the instancing limit is an error at the instance.
+In a generic body, a `const if`, a `const for`, and a `const fn` call can depend on a `const` parameter or a type parameter. The body is checked once. Each of them is decided when an instance is made: a `const for` there can use any condition and step. Loops still running at the instancing limit are errors at the instance.
 
 ```bento
 fn powers(const n: u32) -> f32 {
@@ -446,7 +444,7 @@ fn powers(const n: u32) -> f32 {
 }
 ```
 
-`std::size_of` and `std::align_of` give the size and alignment of a type in storage memory, and `std::count_of` the number of lanes, columns, or elements an index covers. In a generic body they're known for each instance: a `const if` can test them, but array lengths can't use them.
+`std::size_of` and `std::align_of` give the size and alignment of a type in storage memory. `std::count_of` gives the number of lanes, columns, or elements an index covers. In a generic body they're known for each instance: you can test them with `const if`, but not use them in array lengths.
 
 ```bento
 struct Light { position: f32x3, power: f32 }
@@ -458,7 +456,7 @@ let scratch: [array; std::size_of![u64]()]f32;
 
 ## Generics
 
-Generic parameters go in brackets after the name. `T: Numeric` is a type parameter, `T: Any` admits any type, and `M: Readable` or `M: Writable` is a memory space. Only types and memory spaces go in the brackets. Values known at compile time are [`const` parameters](#functions-and-results) and go in the argument list. Writing `const N` for a length in the type of a parameter binds `N` to the length of the argument.
+Generic parameters go in brackets after the name. `T: Numeric` is a type parameter, `T: Any` is one of any type, and `M: Readable` or `M: Writable` is a memory space. Only types and memory spaces go in the brackets. Values known at compile time are [`const` parameters](#functions-and-results) and go in the argument list. You can write `const N` for a length in the type of a parameter to bind `N` to the length of the argument.
 
 ```bento
 fn sum[T: Numeric](xs: [array; const N]T) -> T {
@@ -477,9 +475,9 @@ let sky = lerp(dawn, noon, 0.25);
 let gray = lerp![f16](a, b, 0.5);
 ```
 
-Unlike templates in C++ and HLSL, generics are type checked once and can be exported through bytecode. Errors point at the definition or the call, never into an instance. Arguments are inferred or written with `f![...]`. The `!` marks them the way it marks a macro call in Rust: without it, `f[2]` would be an index and `f<2>` a comparison.
+Unlike templates in C++ and HLSL, generics are type checked once and can be exported through bytecode. Errors point at the definition or the call, never into an instance. Arguments are inferred or written with `f![...]`. The `!` is there for the same reason as in a Rust macro call: without it, `f[2]` would be an index and `f<2>` a comparison.
 
-Bounds come in families, each in three forms: `Floating` admits `f16` and `f32`, `FloatingVector` vectors of them, and `FloatingLike` either. The families are `Signed`, `Unsigned`, `Boolean`, `Floating`, `Integral`, and `Numeric`, and each allows its own operations lane by lane:
+Bounds come in families, each in three forms: `Floating` is `f16` or `f32`, `FloatingVector` a vector of them, and `FloatingLike` either. The families are `Signed`, `Unsigned`, `Boolean`, `Floating`, `Integral`, and `Numeric`. Each has its own operations, lane by lane:
 
 | Family | Allows |
 | --- | --- |
@@ -490,9 +488,9 @@ Bounds come in families, each in three forms: `Floating` admits `f16` and `f32`,
 | `Floating` | float literals, the math library, and derivatives |
 | `Boolean` | `true`, `false`, logic, and conditions |
 
-`Any` allows only copying, passing, and returning. A bare `T` with no bound is an error.
+Values of `Any` can only be copied, passed, and returned. Writing a bare `T` with no bound is an error.
 
-Every check that depends on a value known at compile time is proven once, at the definition, for every value it allows. Without `requires N >= 3` below, `N` could be 2 and `v.z` would be rejected. A `const if` narrows `N` inside its arm the same way. `10 / (N - 4)` is rejected because `N` can be 4. Nothing is reported later, when an instance is made.
+Every check that depends on a value known at compile time is proven once, at the definition, for every value it allows. Without `requires N >= 3` below, `N` could be 2 and `v.z` would be rejected. Inside the arm of a `const if`, `N` is narrowed the same way. `10 / (N - 4)` is rejected because `N` can be 4. Nothing is reported later, when an instance is made.
 
 ```bento
 fn depth[T: Floating](v: [vector; const N]T) -> T requires N >= 3 {
@@ -510,7 +508,7 @@ fn third(v: [vector; const N]f32) -> f32 {
 
 ### Generic structs
 
-Structs have type parameters in brackets, `const` parameters in parentheses, and a `requires` clause before the fields. Types name an instance with `!`, as in `Grad!(2)` or `Pair![i32]!(2)`, and struct literals infer it from their fields.
+Structs have type parameters in brackets, `const` parameters in parentheses, and a `requires` clause before the fields. You name an instance with `!`, as in `Grad!(2)` or `Pair![i32]!(2)`. In struct literals it's inferred from the fields.
 
 ```bento
 struct Grad(const n: u32) {
@@ -535,7 +533,7 @@ Every instance is a struct of its own with its own layout. The struct is checked
 
 ## Interfaces
 
-Interfaces are named lists of function signatures, and any type for which those functions exist satisfies them. Unlike Rust and Slang, nothing declares conformance: there are no `impl` blocks or coherence rules.
+Interfaces are named lists of function signatures. Any type for which those functions exist satisfies them. Unlike Rust and Slang, nothing declares conformance: there are no `impl` blocks or coherence rules.
 
 ```bento
 interface Light[L: Any] {
@@ -559,11 +557,11 @@ fn shade[L: Light](light: L, at: f32x3, n: f32x3) -> f32x3 {
 }
 ```
 
-Inside `shade` only the functions of `Light` are allowed, and a call with a `Point` finds them by ordinary overloading.
+Inside `shade` only the functions of `Light` are allowed. With a `Point` they're found by ordinary overloading.
 
 ## Memory spaces
 
-As with pointers in Metal, the memory space is part of every reference type, and references never convert between spaces.
+As with pointers in Metal, the memory space is part of every reference type. References never convert between spaces.
 
 | Space | Memory | GLSL | HLSL | Metal |
 | --- | --- | --- | --- | --- |
@@ -572,13 +570,13 @@ As with pointers in Metal, the memory space is part of every reference type, and
 | `storage` | storage buffers, read and written | `buffer` | `RWByteAddressBuffer` | `device` |
 | `constant` | constant buffers, read only | `uniform` | `cbuffer` | `constant` |
 
-`&x` has the space of `x` and `*r` reads or writes through `r`. Fields, indices, and swizzles go through a reference without a `*`. References only exist as parameters and `let` bindings.
+`&x` has the space of `x`. You read or write through `r` with `*r`, or use fields, indices, and swizzles through it without a `*`. References only exist as parameters and `let` bindings.
 
 ::: note
 References passed to one call must not overlap, much as Swift rejects overlapping `inout` arguments. The check is conservative: `&v[0]` and `&v[1]` are fine but `&v[i]` and `&v[j]` aren't.
 :::
 
-Functions that work on a buffer element and a local alike have their space as a generic parameter. `Readable` admits every space and `Writable` all but `constant`. The space is inferred from the reference or written out, as in `bump![i32, storage](&x)`.
+Functions that work on a buffer element and a local alike have their space as a generic parameter. `Readable` is every space and `Writable` every space but `constant`. The space is inferred from the reference or written out, as in `bump![i32, storage](&x)`.
 
 ```bento
 fn bump[T: Numeric, M: Writable](x: &M T) {
@@ -621,7 +619,7 @@ In GLSL and HLSL barriers are written by hand. In Bento you don't write them. Be
 
 ### Layouts
 
-A struct held by a buffer names its layout, and it keeps that layout wherever it goes: a buffer, a local, an argument, or an array. Arrays, vectors, and matrices are laid out one way everywhere, so a reference to one never depends on where it points.
+The layout a struct names applies wherever the struct goes: a buffer, a local, an argument, or an array. Arrays, vectors, and matrices are laid out one way everywhere.
 
 ```bento
 [[layout(.Std140)]]
@@ -632,15 +630,15 @@ struct Frame {
 }
 ```
 
-`.Std430` is the layout of storage buffers in GLSL and `.Std140` the one every constant buffer target has, which rounds structs up to 16 bytes. `.Scalar` aligns each field only by its components, the way C lays out a struct of floats.
+`.Std430` is the layout of storage buffers in GLSL. `.Std140` is the one every constant buffer target has, with structs rounded up to 16 bytes. In `.Scalar` each field is aligned only by its components, as in a C struct of floats.
 
-std140 also pads every element of an array of scalars or of two- and three-lane vectors, and every column of a two-row matrix, to 16 bytes. A `.Std140` struct rejects those fields rather than changing what an array is. An array of `f32x4` or of a `.Std140` struct takes the same 16 bytes per element and says so.
+In std140 every element of an array of scalars or of two- and three-lane vectors, and every column of a two-row matrix, is padded to 16 bytes as well. Those fields are errors in `.Std140` structs rather than changing what an array is.
 
-Structs nested in a laid-out struct share its layout. Buffers of arrays, vectors, and scalars need no attribute, and structs of bindings and contexts take none. Which buffers hold which layouts depends on the [target](targets.html#spir-v).
+Structs nested in a laid-out struct share its layout. Buffers of arrays, vectors, and scalars need no attribute. Which layouts each kind of buffer supports depends on the [target](targets.html#spir-v).
 
 ### Images, textures, and samplers
 
-GLSL uses the word sampler for two things, a sampler object and a texture combined with one, as in `sampler2D`. Bento separates the two. A `sampler` is only a sampler object, and a texture combined with one is a *sampled texture*, `[sampled; N]T`.
+GLSL uses the word sampler for two things, a sampler object and a texture combined with one, as in `sampler2D`. Bento separates the two. In Bento `sampler` is only a sampler object. Textures combined with one are *sampled textures*, `[sampled; N]T`.
 
 | Bento | What it is | GLSL | Vulkan | Direct3D 12 | Metal |
 | --- | --- | --- | --- | --- | --- |
@@ -664,7 +662,7 @@ fn swap(cs: Blit) with (d: std::Dispatch) {
 }
 ```
 
-Textures and sampled textures are bound with `texture(n)`. Indexing one reads a texel at level 0, or at a level written after the coordinates as in `t[x, y, level]`, much like `texelFetch` in GLSL. Cubes are written `[sampled; 6]f32`.
+Textures and sampled textures are bound with `texture(n)`. You read a texel by indexing one, at level 0 or at a level written after the coordinates as in `t[x, y, level]`, much like `texelFetch` in GLSL. Cubes are written `[sampled; 6]f32`.
 
 ```bento
 struct Surface {
@@ -697,9 +695,9 @@ let (level, unclamped) = t.lod(uv);
 let (f, resident) = t.sample(uv);
 ```
 
-Combinations no API has don't type check, such as `Clamp` with an explicit `Level` or an offset on a cube. A second result reports whether every texel a sample touched was resident in a sparse texture. `sample` without a level, or with `Bias`, gets its level from derivatives and is only allowed in fragment shaders where threads haven't diverged. There are no projective forms.
+Combinations no API has don't type check, such as `Clamp` with an explicit `Level` or an offset on a cube. For sparse textures, a second result is true when every texel a sample touched was resident. `sample` without a level, or with `Bias`, gets its level from derivatives and is only allowed in fragment shaders where threads haven't diverged. There are no projective forms.
 
-Depth comparisons are methods of float sampled textures. `compare` returns the fraction of texels that passed, and `gather` with a reference returns the four results. Samplers either compare or sample, and one texture can be joined with one of each.
+Depth comparisons are methods of float sampled textures. `compare` returns the fraction of texels that passed, and `gather` with a reference returns the four results. Samplers are either comparison samplers or ordinary ones. You can join one texture with one of each.
 
 ```bento
 let shadow = [sampled; 2]f32 { fs.depth, fs.less };
@@ -710,7 +708,7 @@ let blockers = nearest.gather(uv, .R);
 
 #### Layered and multisampled textures
 
-`[layer; K]` in front of a texture makes it layered, with `K` layers or `_` for any count. Indexing a layer gives an ordinary texture of just that layer, to bind with `let` or pass to any function written for one.
+You make a texture layered by writing `[layer; K]` in front of it, with `K` layers or `_` for any count. Indexing a layer gives an ordinary texture of just that layer, to bind with `let` or pass to any function written for one.
 
 ```bento
 struct Terrain {
@@ -740,7 +738,7 @@ const for let i = 0; i < 4; i += 1 {
 }
 ```
 
-Arrays, layers, and samples combine, and every level is indexed in order: `t[n][k][x, y][i]` reads sample `i` of layer `k` of texture `n`. Arrays of textures sit at one binding and need no `nonuniformEXT` or `NonUniformResourceIndex` by hand. Bento marks every index the uniformity analysis can't prove uniform.
+Arrays, layers, and samples combine, and every level is indexed in order: `t[n][k][x, y][i]` is sample `i` of layer `k` of texture `n`. Arrays of textures sit at one binding and need no `nonuniformEXT` or `NonUniformResourceIndex` by hand. Bento marks every index the uniformity analysis can't prove uniform.
 
 Textures and samplers bound apart are joined in the shader, and one texture can be used with several samplers. OpenGL only allows sampled textures bound already combined.
 
@@ -777,9 +775,9 @@ let material = fs.materials[fs.index];
 let texel = material.albedo[0, 0] * material.tint;
 ```
 
-Stored handles are ordinary values. They go in locals, structs, and arrays, back into buffers, and through `?:`. `as` converts them to and from integers, and a `u32` converts to a handle as its slot in the descriptor heap. Handles bound to an entry point have no stored form.
+Stored handles are ordinary values. You can put them in locals, structs, and arrays, back into buffers, and through `?:`. You can also convert them to and from integers with `as`. As `u32` values they're slots in the descriptor heap. Handles bound to an entry point have no stored form.
 
-Structs of only resources, or only samplers, can live in the descriptor heap instead, bound with `heap` on a constant buffer that contains their starting slot. Reading a texture from one is a single fetch. Heaps of mixed textures use untyped `texture` and `image` elements.
+Structs of only resources, or only samplers, can live in the descriptor heap instead, bound with `heap` on a constant buffer that contains their starting slot. Reading a texture from one is a single fetch. For heaps of mixed textures there are untyped `texture` and `image` elements.
 
 ```bento
 struct Textures {
@@ -808,16 +806,16 @@ Entry points are declared with `[[stage(...)]]` and one of `.Vertex`, `.Fragment
 | `color(0, 1)` | fragment output | second color of attachment 0, for [dual-source blending](#dual-source-blending) |
 | `position`, `point_size`, `viewport_id`, `layer` | vertex output | clip position, point size, viewport, and layer of a layered target |
 | `clip_distance`, `cull_distance` | vertex output | arrays of up to 8 distances between them |
-| `depth`, `depth(.Greater \| .Less)` | fragment output | depth, optionally promised to be only greater or only less than the rasterized depth, which keeps early depth testing |
+| `depth`, `depth(.Greater \| .Less)` | fragment output | depth, optionally promised to be only greater or only less than the rasterized depth to allow early depth testing |
 | `sample_mask` | fragment output | the samples the fragment covers, ANDed with the rasterizer's |
 | `storage(n)`, `constant(n)` | input | storage and constant buffers |
 | `image(n)`, `texture(n)`, `sampler(n)` | input | images, textures and sampled textures, and samplers |
 | `scene(n)` | input | ray tracing scene |
 | `interpolate(.Smooth \| .Flat \| .NoPerspective \| .Centroid)` | varying | interpolation, flat for integers |
 
-Every kind of resource is numbered separately from 0: `constant(0)` and `storage(0)` are two different buffers. [Bindings](targets.html#bindings) maps the numbers onto each API.
+Every kind of resource is numbered separately from 0: `constant(0)` and `storage(0)` are two different buffers. How the numbers map onto each API is in [Bindings](targets.html#bindings).
 
-Direct3D 12 draws points one pixel wide, so `point_size` does nothing there and `point_coord` is always the middle of the pixel. Metal has no cull distances. In Direct3D 12 a fragment shader can only read `viewport_id` if the vertex shader writes it.
+Direct3D 12 draws points one pixel wide: `point_size` does nothing there and `point_coord` is always the middle of the pixel. Metal has no cull distances. In Direct3D 12 a fragment shader can only read `viewport_id` if the vertex shader writes it.
 
 ```bento
 struct Mesh {
@@ -855,11 +853,11 @@ fn paint(fs: Lit) -> Target {
 }
 ```
 
-The vertex output and the fragment input share their varyings through `...Varyings`. The clip position is only a vertex output, and fragment shaders read their own coordinate from `std::Fragment`.
+You share varyings between the vertex output and the fragment input with `...Varyings`. The clip position is only a vertex output, and fragment shaders read their own coordinate from `std::Fragment`.
 
 ### Dual-source blending
 
-*Dual-source blending* gives the blend a second color from the shader, read only by blend factors like `SRC1_COLOR`. Subpixel text uses it to blend each channel with its own coverage. Every language spells it differently:
+With *dual-source blending* the shader gives the blend a second color, read only by blend factors like `SRC1_COLOR`. Subpixel text uses it to blend each channel with its own coverage. Every language spells it differently:
 
 | Language | Second color of attachment 0 |
 | --- | --- |
@@ -879,7 +877,7 @@ Only `color(0)` has a second source, the one attachment Direct3D 12 and Metal ca
 
 ## Context parameters
 
-In GLSL, built-in values such as the thread ID are globals like `gl_GlobalInvocationID`. In HLSL they're entry point parameters that every function needing one has to be passed by hand. In Bento a function names what it needs with `with` after the result.
+In GLSL, built-in values such as the thread ID are globals like `gl_GlobalInvocationID`. In HLSL they're entry point parameters that every function needing one has to be passed by hand. In Bento you name what a function needs with `with` after the result.
 
 ```bento
 fn hash_pixel(seed: u32) -> u32 with (frag: std::Fragment) {
@@ -912,9 +910,9 @@ export context WorkGroup {
 | `std::Vertex` | `index`, `instance`, `base_vertex`, `base_instance` | vertex |
 | `std::Fragment` | `coord`, `front_facing`, `point_coord`, `primitive_id`, `viewport_id`, `sample_id`, `sample_mask` | fragment |
 
-`WorkGroup.size` is the size the entry point declares, a compile-time value. Reading `Fragment.sample_id` runs the fragment shader once for each sample instead of once for each pixel, and `Fragment.sample_mask` holds the samples the primitive covers. `std::is_helper_lane()` tells whether the thread is a helper, one that only runs for the derivatives of its neighbors or that `demote` turned into one. It's a function rather than a field because `demote` changes it.
+`WorkGroup.size` is the size the entry point declares, a compile-time value. When you read `Fragment.sample_id`, the fragment shader runs once for each sample instead of once for each pixel. `Fragment.sample_mask` has a bit for each sample the primitive covers. `std::is_helper_lane()` tells whether the thread is a helper, one that only runs for the derivatives of its neighbors or that `demote` turned into one. It's a function rather than a field because `demote` changes it.
 
-A field marked `[[context(n)]]` works like a static member in C++. It takes no space, and reading it from any value of the struct reads the built-in, so any struct can list built-ins next to its data. A context in a `with` clause is a parameter like any other, passed for you: each call gets the innermost `with` statement or clause of that context in scope. Built-in fields only ever come from the stage. Contexts are read-only.
+Fields marked `[[context(n)]]` work like static members in C++. They use no space. Reading one from any value of the struct gives the built-in. You can list built-ins next to the data of any struct. Contexts in a `with` clause are parameters like any other, passed for you: each call gets the innermost `with` statement or clause of that context in scope. Built-in fields only ever come from the stage. Contexts are read-only.
 
 ```bento
 context View {
@@ -940,11 +938,11 @@ fn project(vs: Model) -> Projected {
 }
 ```
 
-Contexts are exported and imported like any other name, and calls into another module are checked against the `with` clause in its bytecode.
+Contexts are exported and imported like any other name. Calls into another module are checked against the `with` clause in its bytecode.
 
 ## Ray tracing
 
-GLSL and HLSL have you declare a payload struct that hit and miss shaders write into. In Bento `trace(world, ray)` simply returns an `h32`, the built-in hit type, and the payload is whatever is live across the trace. Hit, miss, and callable shaders are ordinary functions, and materials are a `switch` on the hit.
+GLSL and HLSL have you declare a payload struct that hit and miss shaders write into. In Bento `trace(world, ray)` simply returns an `h32`, the built-in hit type. The payload is whatever is live across the trace. Hit, miss, and callable shaders are ordinary functions. Materials are a `switch` on the hit.
 
 ```bento
 struct Shadowed {
@@ -968,7 +966,7 @@ fn shadow(fs: Shadowed) -> Lit {
 }
 ```
 
-`scene` is the top-level acceleration structure and `r32` the ray. Procedural geometry uses an `[[intersect]]` function, and bounces are loops rather than recursion. The same source lowers to the Vulkan ray tracing pipeline, to ray queries in Vulkan, Direct3D 12, and Metal, and to software traversal in OpenGL and on GPUs without ray tracing hardware.
+`scene` is the top-level acceleration structure and `r32` the ray. For procedural geometry you write an `[[intersect]]` function. Bounces are loops rather than recursion. The same source lowers to the Vulkan ray tracing pipeline, to ray queries in Vulkan, Direct3D 12, and Metal, and to software traversal in OpenGL and on GPUs without ray tracing hardware.
 
 ## Modules
 
@@ -1017,7 +1015,7 @@ fn main(fs: Surface) -> Shaded {
 }
 ```
 
-An import doesn't paste in source text the way `#include` does. Importers are compiled against the bytecode of a module, and linking happens at build time or at run time. A `///` comment documents the declaration after it and shows up on hover in the language server.
+Imports don't paste in source text the way `#include` does. Importers are compiled against the bytecode of a module. Linking happens at build time or at run time. You document a declaration with a `///` comment before it. It shows up on hover in the language server.
 
 ## Attributes
 
@@ -1030,7 +1028,7 @@ workgroup_size(x, y, z)
 early_depth_test
 : depth and stencil testing before a fragment entry point runs
 math(.Reassoc, .Contract, .Transform, .NoNaNs, .NoInfs, .NoSignedZeros)
-: [fast-math flags](floats.md) for a function or a block. A bare `math` makes floating point strict.
+: [fast-math flags](floats.md) for a function or a block. Floating point is strict under a bare `math`.
 inline(true), inline(false)
 : function always or never inlined
 opcode(n)
@@ -1038,21 +1036,13 @@ opcode(n)
 context(n)
 : field reading built-in input `n` through a [context](#context-parameters)
 layout(.Std140 | .Std430 | .Scalar)
-: [layout](#layouts) of a struct held by a buffer
+: [layout](#layouts) of a struct in a buffer
 assume, assume(n)
 : unchecked promise about uniformity, covered in [uniformity](uniformity.md)
 intersect
 : intersection function for procedural ray tracing geometry
 
 Attribute arguments are constant expressions, as in `[[workgroup_size(TILE, TILE / 2)]]`.
-
-## Not in the language
-
-- There's no preprocessor. Type checked `const if`, `const for`, generics, and modules do the jobs of macros and `#include`.
-- There's no global scope. Values are passed through parameters, results, and contexts.
-- Recursion isn't allowed.
-- There's no `++`, comma operator, chained assignment, `f32(x)` cast, or `vec3(1.0)` constructor.
-- Bento does not support Tessellation or Geometry shaders and requests to support them won't be accepted.
 </script>
 </body>
 </html>

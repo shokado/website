@@ -68,11 +68,11 @@ Plain integers and floats aren't allowed as members. [Domains](language.html#nam
 
 ## Requires
 
-Not every combination of features makes sense. Cascaded shadows without shadows is meaningless. In the example above more than one pass is only allowed with shadows. `requires` clauses state a condition every variant has to meet.
+Not every combination of features makes sense. Cascaded shadows without shadows is meaningless. In the example above more than one pass is only allowed with shadows. With `requires` clauses you state a condition every variant has to meet.
 
 Inside a feature, bare names refer to members of the same feature and qualified names like `Lighting.Shadows` refer to members of other features. Clauses are written with comparisons, `in`, `&&`, `||`, and `!`. Constants convert to the domain of the member they're compared against.
 
-Functions can have `requires` clauses of their own. The one on `shade` rules out specular lighting combined with toon shading. Clauses on a function rule those variants out of every entry point that calls it at any depth.
+Functions can have `requires` clauses of their own. On `shade`, specular lighting combined with toon shading is ruled out. Those variants are then ruled out of every entry point that calls it at any depth.
 
 Fields and bindings guarded with `[[requires(...)]]` only exist in the variants that meet the guard. Binding numbers don't shift between variants:
 
@@ -143,17 +143,17 @@ variants @shade 6
 #5 Lighting.Shadows 1 Quality.Passes 2 Surface.Fog 1
 ```
 
-Without fog the passes are never read and both values of `Quality.Passes` lead to the same variant. `*` marks a member the variant never reads. Eight combinations end up as six variants.
+Without fog the passes are never read and both values of `Quality.Passes` lead to the same variant. `*` is a member the variant never reads. Eight combinations end up as six variants.
 
 ## Building
 
-`bento-c` reports how many variants every entry point has. Past a limit in `bto_config.h`, a runaway count is an error that names the members contributing the most. `skd-llc --entry=shade --variant=N` builds one variant and `--variants` builds all of them.
+`bento-c` reports how many variants every entry point has. Past a limit in `bto_config.h`, a runaway count is an error that names the members contributing the most. You can build one variant with `skd-llc --entry=shade --variant=N` or all of them with `--variants`.
 
 The data for a variant is checked against the DAG before the IR is instantiated with it. Data no variant covers is reported with the domain or clause it breaks. The code generators never see a feature.
 
 ## Compared with other approaches
 
-- Preprocessor macros in GLSL and HLSL generate every combination as source text that has to be compiled from scratch. A broken combination isn't noticed until someone builds it.
+- Preprocessor macros in GLSL and HLSL generate every combination as source text that has to be compiled from scratch. Broken combinations aren't noticed until someone builds them.
 - Specialization constants in Vulkan and function constants in Metal use one module for every combination and leave the branches on the configuration for the driver to remove, if it does.
 - Slang specializes generics and interfaces at link time, but nothing declares which combinations are actually valid.
 

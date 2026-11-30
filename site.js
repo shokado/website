@@ -34,8 +34,6 @@ var TOP = [
 	['bento', 'Bento'],
 	['toolchain', 'Tools'],
 	['library', 'Library'],
-	['why', 'Why'],
-	['roadmap', 'Roadmap'],
 ];
 
 function owner(page) {
@@ -567,9 +565,15 @@ function header(page) {
 			|| (entry[0] === 'toolchain' && /^(ir|ir-reference|optimizer|targets)$/.test(page));
 		return '<a href="' + entry[0] + '.html"' + (here ? ' aria-current="page"' : '') + '>' + entry[1] + '</a>';
 	}).join('');
+	var bento = owner(page) === 'Bento';
+	var home = bento ? 'bento' : 'index';
+	var box = '<span class="box' + (bento ? ' food' : '') + '"><span></span><span></span><span></span><span></span></span>';
+	var github = '<a href="https://github.com/shokado/shokado">GitHub</a>';
+	var discord = '<a href="https://discord.gg/MV39J57hEz">Discord</a>';
 	var el = document.createElement('header');
 	el.className = 'site';
-	el.innerHTML = '<div class="wrap"><a class="brand" href="index.html"><span class="box"><span></span><span></span><span></span><span></span></span> Shokado</a><nav>' + links + '</nav></div>';
+	el.innerHTML = '<div class="wrap"><a class="brand" href="' + home + '.html">' + box + ' '
+		+ (bento ? 'Bento' : 'Shokado') + '</a><nav>' + links + github + discord + '</nav></div>';
 	document.body.insertBefore(el, document.body.firstChild);
 }
 

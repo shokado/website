@@ -19,15 +19,15 @@ We wanted to solve this in Bento, in large part because precision, or even just 
 
 ## Strict by default
 
-Bento code follows IEEE 754 unless it says otherwise. A multiply and an add are never fused into an `fma`, operations happen in the order they're written, and NaNs, infinities, and signed zeros are preserved.
+Bento code follows IEEE 754 unless it says otherwise. Multiplies and adds are never fused into an `fma`, operations happen in the order they're written, and NaNs, infinities, and signed zeros are preserved.
 
-Where the targets disagree, Bento picks one answer. `round` rounds halves to even, as `roundEven` does in GLSL and `rint` in Metal: `round(2.5)` is `2.0` and `round(3.5)` is `4.0`. `min`, `max`, and `clamp` follow `minNum` and `maxNum` of IEEE 754-2008, where a NaN loses to a number: `min(x, NaN)` is `x`. `min3` and `max3` do the same. Either zero can come back from `min(-0.0, 0.0)`.
+Where the targets disagree, Bento picks one answer. `round` rounds halves to even, as `roundEven` does in GLSL and `rint` in Metal: `round(2.5)` is `2.0` and `round(3.5)` is `4.0`. `min`, `max`, and `clamp` follow `minNum` and `maxNum` of IEEE 754-2008. NaNs lose to numbers: `min(x, NaN)` is `x`. `min3` and `max3` do the same. Either zero can come back from `min(-0.0, 0.0)`.
 
 `fma` is the one place Bento leaves the answer to the target: `fma(a, b, c)` is `a * b + c` rounded once or twice. Metal always fuses it, Direct3D 12 has no fused `fma` for `f32`, and Vulkan and OpenGL leave the choice to the driver.
 
 ## Math flags
 
-The `math` attribute loosens the rules for one function or block:
+You can loosen the rules for one function or block with the `math` attribute:
 
 | Flag | Allows |
 | --- | --- |
@@ -38,9 +38,9 @@ The `math` attribute loosens the rules for one function or block:
 | `.NoInfs` | assuming no value is infinite |
 | `.NoSignedZeros` | treating `-0.0` and `0.0` as the same number |
 
-Only the innermost `math` around an operation is used, and a bare `[[math]]` makes a block strict again. Flags are never inherited through a call, inlined or not.
+Only the innermost `math` around an operation is used. Blocks under `[[math]]` with no flags are strict again. Flags are never inherited through a call, inlined or not.
 
-Some algorithms only work in strict arithmetic. Kahan summation measures the rounding error of each add as `(t - sum) - y`. That's always zero in exact arithmetic, and a compiler allowed to reassociate can replace the correction with a constant zero:
+Some algorithms only work in strict arithmetic. Kahan summation measures the rounding error of each add as `(t - sum) - y`. That's always zero in exact arithmetic. Compilers allowed to reassociate can replace the correction with a constant zero:
 
 ```bento
 [[math(.Transform)]]
@@ -61,7 +61,7 @@ fn total(values: [array; 16]f32) -> f32 {
 
 ## Overriding everything
 
-When you genuinely don't care, or want to rule fast math out while chasing a bug, `--math-flags` replaces the flags of every block, and an empty list makes everything strict:
+When you genuinely don't care, or want to rule fast math out while chasing a bug, you can replace the flags of every block with `--math-flags`. With an empty list everything is strict:
 
 ```sh
 bento-c --math-flags=allowtransform,nonans,noinfs,nosignedzero shader.bento
@@ -84,8 +84,6 @@ This is achieved differently depending on the [target](targets.md#float-controls
 When a target can't express exactly what was asked for, Shokado errs on the side of strict. Without `SPV_KHR_float_controls2`, code that allows only `.Contract` is compiled fully strict. Some things can't be expressed at all: in OpenGL no promise is made about NaNs, infinities, and signed zeros.
 
 ## Driver bugs
-
-Correct output still has to be compiled correctly by the driver. NVIDIA's OpenGL driver 615.78.08, for instance, computes `unpack_unorm4x8` in half precision whenever the result feeds `precise` arithmetic. Shokado works around bugs like this with [driver quirks](targets.md#driver-quirks). Each one replaces what a driver mishandles with code it handles correctly, here shifts, masks, and a divide by 255.
 </script>
 </body>
 </html>

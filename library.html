@@ -178,7 +178,7 @@ Contexts are never shared between threads, but one thread can use several. ASTs 
 No source and no bytecode can crash the library, hang it, or exhaust its memory. That matters as soon as you compile shaders you didn't write yourself.
 
 - Nesting past a limit is an error, not a stack overflow.
-- Every offset, length, and alignment in an image is checked before it's trusted, and nothing runs on bytecode until it's been verified.
+- Every offset, length, and alignment in an image is checked before it's trusted. Nothing runs on bytecode until it's been verified.
 - Hash tables are seeded from your `SKDRandom`. Names crafted to collide only work against a known seed.
 
 Every stage that reads source or bytecode is fuzzed with libFuzzer under sanitizers. Any input that crashes the library, hangs it, or slips past an out of memory report is worth up to $500 USD under the [bug bounty](bounty.html).

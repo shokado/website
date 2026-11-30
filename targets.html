@@ -23,40 +23,33 @@
 | C | rebuilding a module through the library | `bto` |
 | nothing | checking a module | `null` |
 
-Shokado generates one entry point at a time for a GPU and the whole module for the VM. None of the targets can pass buffers, workgroup memory, or images to a function. Building and linking copy such a function once for every set of globals it's called with instead, and run-time indices into them become extra parameters of the copy. Calls stay calls.
+Shokado generates one entry point at a time for a GPU and the whole module for its VM.
 
 ## Options
 
-Every option is a flag of `skd-llc` and a field of `SKDGenOptions`, and `skd-llc --help` lists them all. They come in three kinds:
+Every option is a flag of `skd-llc` and a field of `SKDGenOptions`. They come in three kinds:
 
-- What to generate and where it runs: `--entry`, `--env` for the Vulkan, OpenGL, or Apple release, `--spirv=1.N`, and `--es` for GLSL ES.
-- What the device has: `--vk-` and `--gl-` flags named after a feature or an extension, such as `--vk-maintenance9` or `--gl-shader-integer-functions2`. Each one turns off the lowering that stands in for a missing instruction and lets the generator emit the native one. Hosts compiling on the machine the shader runs on fill these in from what the driver reports.
+- What to generate and where it runs: `--entry`, `--env` for Vulkan, OpenGL, or Metal, `--spirv=1.N`, and `--es` for GLSL ES.
+- What the device has: `--vk-` and `--gl-` flags named after a feature or an extension, such as `--vk-maintenance9` or `--gl-shader-integer-functions2`. Each one turns off the lowering that stands in for a missing instruction and lets the generator emit the native one. Hosts compiling on the machine the shader runs on should fill these in from what the driver reports for target-specific optimizations.
 - `--math-flags`, which replaces the math flags of every block to check a shader strict or fast.
 
-Options for one API are errors in an environment of the other. Only pass a device option the device really enables. Vulkan makes `OpSRem` poison for negative operands without `maintenance8`, and `--vk-maintenance8` writes it anyway.
-
-### Driver quirks
-
-Drivers have bugs too. The options with `quirk` in their names turn a lowering on and the driver never sees the built-in it mishandles. Drivers can't report their own bugs. Hosts choose the quirks from the vendor and version strings instead.
-
-`--gl-quirk-unpack-unorm4x8` is for NVIDIA's OpenGL drivers as of 615.78.08, where `unpack_unorm4x8` feeding `precise` or `NoContraction` arithmetic comes back rounded to half precision. The quirk writes the normalized packs and unpacks with shifts, masks, and a divide by 255.
+Options for one API are errors in an environment of the other. Only pass a device option the device really enables.
 
 ## Polyfills
 
-Shokado IR is a superset of the builtins in GLSL, HLSL, and MSL plus whatever their extensions add. No target has all of that. When something's missing, Shokado lowers it into operations the target does have instead of giving up on your shader. Elsewhere you'd be checking for extensions and maintaining a fallback path by hand. With Bento you just write it.
+Shokado IR is a superset of the builtins in GLSL, HLSL, and MSL plus whatever extensions add. No target has all of that. When something's missing, Shokado lowers it into operations the target does have instead of giving up. Elsewhere you'd be checking for extensions and maintaining a fallback path by hand.
 
-There are way too many to list here, but a few of the more interesting ones:
+Here are some examples of what Shokado will polyfill:
 
-- Floating-point atomics on targets without an extension for them become compare-and-swap loops on the bits. Values are reduced within the simdgroup first and only one elected lane per address runs the loop. A hot counter would otherwise have every lane fighting over it.
-- Clustered simdgroup reductions are just shuffles.
-- Direct3D only has exclusive scans. An inclusive scan is the exclusive one plus the lane's own value. Shuffles up, down, and by xor are reads from a computed lane.
-- GLSL has no atomic loads or stores. They're an atomic or with zero and an exchange.
-- `min3`, `max3`, and `med3` have a defined result for NaN even where `AMD_shader_trinary_minmax` leaves it undefined.
-- HLSL's `msad4` and its packed byte and half dot products are available in Vulkan, OpenGL, and Metal too.
-- Most targets can only count bits, reverse them, or count leading and trailing zeros at 32 bits. Bento lets you do it on 8 and 16-bit integers too.
-- `nextafter`, `ilogb`, and `sinpi` are there even though GLSL and HLSL don't have any of them.
-
-Kill and demote below are another good example.
+- Floating-point atomics on targets without an extension for them.
+- Clustered simdgroup reductions.
+- Inclusive scans and shuffles up, down, and by xor in Direct3D 12.
+- Atomic loads and stores in GLSL.
+- `min3`, `max3`, and `med3` with a defined result for NaN.
+- HLSL's `msad4` and its packed byte and half dot products in Vulkan, OpenGL, and Metal.
+- Bit counts, reversals, and leading and trailing zero counts on 8 and 16-bit integers.
+- Bit field inserts and extracts on 8, 16, and 64-bit integers.
+- `nextafter`, `ilogb`, and `sinpi` in Vulkan, OpenGL, and Direct3D 12.
 
 ## Kill and demote
 
@@ -71,11 +64,11 @@ Shokado emulates whichever one a target doesn't have:
 | DXIL | emulated | `discard` |
 
 - OpenGL: a demoted thread sets a flag, skips its writes to storage buffers and images, and is killed when the entry point returns. `std::is_helper_lane` reads the flag too. `--gl-demote-to-helper-invocation` uses the extension on drivers known to have it. Drivers don't report it reliably.
-- Metal and Direct3D 12: a thread is killed by demoting it and returning at once, and calls that can kill check a flag afterward.
+- Metal and Direct3D 12: a thread is killed by demoting it and returning at once. Calls that can kill check a flag afterward.
 
 ## Bindings
 
-Every kind of resource is numbered on its own from 0, and the shaders expect them in three groups: buffers, textures, and samplers.
+Every kind of resource is numbered on its own from 0. The shaders expect them in three groups: buffers, textures, and samplers.
 
 | Bento | Vulkan | Direct3D 12 | Metal | OpenGL |
 | --- | --- | --- | --- | --- |
@@ -87,7 +80,7 @@ Every kind of resource is numbered on its own from 0, and the shaders expect the
 
 `C` and `T` are one more than the highest `constant(n)` and `texture(n)` used by any entry point in the module. With those two counts you know every binding without reflection.
 
-- Vulkan: set 3 holds the descriptor arrays of stored handles. Leave out sets nothing uses, and give an unused set before a used one an empty layout.
+- Vulkan: set 3 contains the descriptor arrays of stored handles. Leave out sets nothing uses. Give an unused set before a used one an empty layout.
 - Direct3D 12: a sampled texture at `texture(n)` is the SRV at `tn` and the sampler at `sn` of space 1. Vertex attributes are `TEXCOORD` with index `n`.
 - Metal: the buffers of a vertex descriptor go after the storage buffers.
 - OpenGL: textures and sampled textures both become GLSL samplers at a texture unit, with `glBindSampler(n, ...)` for the sampler of a sampled one.
@@ -96,7 +89,7 @@ Every kind of resource is numbered on its own from 0, and the shaders expect the
 
 The [bindless](bindless.html) page explains *implicit bindless* and *explicit bindless*. Here's what each API needs.
 
-Every handle stored in a buffer is 8 bytes, and stored sampled textures are 16: the texture, then the sampler.
+Every handle stored in a buffer is 8 bytes. Stored sampled textures are 16: the texture, then the sampler.
 
 | API | Stored handle | Setup |
 | --- | --- | --- |
@@ -106,7 +99,7 @@ Every handle stored in a buffer is 8 bytes, and stored sampled textures are 16: 
 | OpenGL | the handle from `glGetTextureHandleARB` and the like, one combined handle for a sampled texture | every handle made resident before drawing |
 | Metal | the `gpuResourceID` | every texture and sampler made resident |
 
-Where there's a heap, a stored handle and a slot are the same number. Structs bound with `[[constant(n), heap]]` live in the heap itself and constant buffer `n` holds only their starting slot:
+Where there's a heap, a stored handle and a slot are the same number. Structs bound with `[[constant(n), heap]]` live in the heap itself and constant buffer `n` contains only their starting slot:
 
 - Direct3D 12: `bn` of space 0 is a root constant.
 - Vulkan: binding `n` of set 0 maps to push data with `VkShaderDescriptorSetAndBindingMappingInfoEXT`.
@@ -123,18 +116,18 @@ Where there's a heap, a stored handle and a slot are the same number. Structs bo
 | `vulkan1.4` | 1.6 | 1.6 |
 | `opengl4.5` | 1.0, or 1.3 for simdgroup built-ins | 1.3 |
 
-Buffers keep the layout of their type. A std430 constant buffer needs `--vk-uniform-buffer-standard-layout` and a scalar buffer `--vk-scalar-block-layout`, which `vulkan1.4` always has. OpenGL holds std140 constant buffers and std140 or std430 storage buffers. Capabilities and extensions are only declared when something uses them. A `texture(n)` of a `[sampled; N]T` is a combined image sampler, and one of a `[texture; N]T` is a sampled image the shader joins with a `sampler(n)`.
+Buffers use the layout of their type. std430 constant buffers need `--vk-uniform-buffer-standard-layout` and scalar buffers `--vk-scalar-block-layout`, except in `vulkan1.4`. OpenGL supports std140 constant buffers and std140 or std430 storage buffers. Capabilities and extensions are only declared when something uses them. `texture(n)` bindings are combined image samplers for `[sampled; N]T` and sampled images for `[texture; N]T`.
 
 ### Float controls
 
-When SPIR-V says nothing, Vulkan lets the driver contract, reassociate, and assume no NaNs or infinities on every float instruction. Shokado IR is strict unless a block has math flags, and the SPIR-V has to say so:
+When SPIR-V says nothing, Vulkan lets the driver contract, reassociate, and assume no NaNs or infinities on every float instruction. Shokado IR is strict unless a block has math flags. The SPIR-V has to say so:
 
 - With `SPV_KHR_float_controls2`, from `vulkan1.4` or with `--vk-shader-float-controls2` from `vulkan1.1`: a strict `FPFastMathDefault` for the entry point and `FPFastMathMode` on the instructions of blocks with flags. `NSZ`, `NotInf`, and `NotNaN` stay in every mask unless `--vk-signed-zero-inf-nan-preserve` says the device can preserve them.
 - Otherwise: `NoContraction` on the arithmetic of every block without `allowtransform`, and `SignedZeroInfNanPreserve` for the entry point when the device preserves them. OpenGL has only `NoContraction`.
 
 ## AIR for Metal
 
-AIR is the IR of Metal and close to LLVM IR. Metal is also the API closest to Shokado IR: its address spaces match the memory spaces one for one and neither has globals. The output is a `.metallib` for `newLibraryWithData:`, with bitcode in the format of LLVM 13 that Shokado writes itself. Math flags become LLVM fast-math flags.
+AIR is the IR of Metal and close to LLVM IR. Metal is also the API closest to Shokado IR. The output is a `.metallib` for `newLibraryWithData:`, with bitcode in the format of LLVM 13 that Shokado writes itself. Math flags become LLVM fast-math flags.
 
 The environment names the platform and release the way `metal -target` does:
 
@@ -145,13 +138,13 @@ The environment names the platform and release the way `metal -target` does:
 | `macos15`, `ios18`, `tvos18`, `xros2` | 2.7 | 3.2 |
 | `macos26`, `ios26`, `tvos26`, `xros26` | 2.8 | 4.0 |
 
-Simulators add `-simulator` to the `ios`, `tvos`, and `xros` names, and Mac Catalyst adds `-macabi` to the `ios` ones.
+Simulators add `-simulator` to the `ios`, `tvos`, and `xros` names. Mac Catalyst adds `-macabi` to the `ios` ones.
 
 ## DXIL for Direct3D 12
 
 The output is a `.dxil` container ready for `D3D12_SHADER_BYTECODE`. It passes the DXIL validator, signatures and checksum included, with no DXC or Windows SDK involved. The minimum is Shader Model 6.9 and vectors stay vectors. vkd3d-proton needs dxil-spirv at commit 139467f or later.
 
-Storage buffers are raw buffers and hold every layout. Constant buffers are read by 16-byte rows and hold every layout whose fields stay inside a row, as std140 and std430 always do. LLVM 3.7 has no flag for `allowcontract` or `allowreassoc` and those two are dropped. `Vertex.index` and `Vertex.instance` add `StartVertexLocation` and `StartInstanceLocation` and count from the base of the draw, as in Vulkan and Metal.
+Storage buffers are raw buffers and support every layout. Constant buffers are read by 16-byte rows and support every layout whose fields stay inside a row, as std140 and std430 always do. LLVM 3.7 has no flag for `allowcontract` or `allowreassoc` and those two are dropped. `Vertex.index` and `Vertex.instance` add `StartVertexLocation` and `StartInstanceLocation` and count from the base of the draw, as in Vulkan and Metal.
 
 ## GLSL
 
@@ -159,13 +152,13 @@ Storage buffers are raw buffers and hold every layout. Constant buffers are read
 
 Constant buffers are std140 uniform blocks and storage buffers are std140 or std430 buffer blocks. GLSL has no scalar layout.
 
-GLSL has no math flags. The float results of every block without `allowtransform` are `precise` instead. `precise` reaches everything that feeds the value, and fast arithmetic that flows into strict code turns strict as well.
+GLSL has no math flags. The float results of every block without `allowtransform` are `precise` instead. `precise` reaches everything that feeds the value. Fast arithmetic that flows into strict code turns strict as well.
 
-GLSL reserves names starting with `gl_` or containing `__`. Shokado writes `light::shade` as `light_shade`, `gl_ray` as `glx_ray`, and `a__b` as `a_x_b`, and gives a suffix to names that clash.
+GLSL reserves names starting with `gl_` or containing `__`. Shokado writes `light::shade` as `light_shade`, `gl_ray` as `glx_ray`, and `a__b` as `a_x_b`. Names that clash get a suffix.
 
 ## VM
 
-`--target=vm` writes a program for Shokado's own VM, the one Bento runs `const fn` calls on. `skd_vm_load` loads it and `skd_vm_call` runs any function of it with constants in and out. It's threaded code, every handler jumping straight into the next, and what's undefined on a GPU gives a defined result plus an error with a stack trace once the run ends.
+`--target=vm` writes a program for Shokado's own VM, the one Bento runs `const fn` calls on. `skd_vm_load` loads it and `skd_vm_call` runs any function of it with constants in and out. It's threaded code, every handler jumping straight into the next. What's undefined on a GPU gives a defined result plus an error with a stack trace once the run ends.
 
 ## C
 
@@ -183,7 +176,7 @@ options.opt = SKD_OPT_ALL;
 status = skd_gen(SKD_STRING("SPIRV"), &module, &options, &out.stream, &context);
 ```
 
-Lowering rewrites the module in place. Hosts generating for several targets give each one a copy from `skd_ir_module_clone`, and `skd_gen_lower` runs only the lowering. The output goes to a buffer, a file, or a stream of your own.
+Lowering rewrites the module in place. Hosts generating for several targets give each one a copy from `skd_ir_module_clone`. `skd_gen_lower` runs only the lowering. The output goes to a buffer, a file, or a stream of your own.
 </script>
 </body>
 </html>
