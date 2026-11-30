@@ -52,9 +52,9 @@ fn glow(cs: Frame) with (d: std::Dispatch) {
 glow.bento:4:11: error: 'z' is out of range when 'N' is 2
 glow.bento:4:11: help: add 'requires N >= 3'
 glow.bento:4:11: help: or wrap it in 'const if N >= 3'
-glow.bento:18:13: error: unknown function 'std::normalise'; did you mean 'std::normalize'?
+glow.bento:18:13: error: undeclared function 'std::normalise'; did you mean 'std::normalize'?
 glow.bento:19:11: error: expected '&thread f32' but found 'f32'
-glow.bento:19:11: help: add '&' to refer to it
+glow.bento:19:11: help: add '&' to form a reference
 glow.bento:20:11: error: expected '&thread f32' but found '&storage f32'
 glow.bento:20:11: note: a reference to storage memory cannot be used as one to thread memory
 glow.bento:20:11: help: copy the value into a 'let' and refer to that

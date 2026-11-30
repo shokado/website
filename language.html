@@ -235,6 +235,7 @@ Precedence follows Go rather than C. In C `a & b == c` means `a & (b == c)`, alm
 | Power | `**`, right to left |
 | Unary | `-` `!` `~` |
 | Cast | `as` |
+| Lane | `@` |
 | Multiplicative | `*` `/` `%` `<<` `>>` `&` |
 | Additive | `+` `-` `\|` `^` |
 | Comparison | `==` `!=` `<` `<=` `>` `>=` |
@@ -244,6 +245,8 @@ Precedence follows Go rather than C. In C `a & b == c` means `a & (b == c)`, alm
 | Conditional | `c ? a : b`, right to left |
 
 `x ** n` multiplies `x` by itself for a constant `n`. Between matrices and vectors `*` is the linear algebra product, as in GLSL. Comparing vectors gives `b32` vectors, and `any` and `all` reduce them, as in `any a < b || all c > d` where GLSL needs `any(lessThan(a, b))`. Only the chosen side of `c ? a : b` runs.
+
+`x @ lane` reads `x` from another lane of the simdgroup, with `lane` a `u32`. It's a shuffle, and a broadcast once the lane is a constant. Like the simdgroup functions, it needs simdgroup uniformity where it runs, so a butterfly step is just `v += v @ (lane ^ m)`, and `v @= 0` hands every lane the first lane's value.
 
 `as` converts between numbers, from bools to numbers, between vectors and matrices of the same shape, and between enums or domains and their underlying types. Numbers never convert to bools. Write `x != 0` instead.
 
