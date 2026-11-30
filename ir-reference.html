@@ -72,14 +72,14 @@ template @lerp[T: Floating, N: u32]([vector; N]T, [vector; N]T, T) -> [vector; N
 | `internal`, `export`, `import` | Linkage. Imported functions have no body. |
 | `Vertex`, `Fragment`, `Compute x y z` | Stage of an entry point, with the workgroup size for compute. |
 | `dispatch`, `workgroup`, `simdgroup` | Least uniform region the function may be called from. Missing means `thread`. |
-| `for Vertex,Fragment` | Stages the function may be called from. Missing means every stage. |
+| `for Vertex,Fragment` | Stages the function may be called from. Missing means every stage. A function that uses a fragment-only instruction (the derivatives, sampling at an implicit level, `demote`, `ishelperlane`, or `kill`) can only be called from `Fragment`. |
 | `opcode n` | Primitive. Calls become instruction `n` on the types of the call. |
 | `intrinsic name` | Compile-time function evaluated by name, as `std::size_of`. |
 | `method`, `inline`, `noinline`, `early_depth_test`, `depth_greater`, `depth_less`, `file n` | Attributes and the file of the declaration. |
 
 Several results are a tuple, as in `-> (f32, u32)`, and `()` is none.
 
-Templates are generic functions with a body, listed after the other functions and typed in terms of their generic parameters. Their bodies may use five opcodes ordinary functions can't:
+Templates are generic functions with a body, listed after the other functions and typed in terms of their generic parameters. Their bodies may use six opcodes ordinary functions can't:
 
 | Instruction | Meaning |
 | --- | --- |
@@ -87,8 +87,9 @@ Templates are generic functions with a body, listed after the other functions an
 | `call.const F0, a, …` | Call of the function passed as `F0`. Through a `const fn` parameter, it's a compile-time value `if.const` can test. |
 | `pick.const op, a, …` | Operator `op` whose opcode depends on the kind of scalar of `a`, as `pick.const +` is `iadd` or `fadd`. |
 | `if.const c, %bbT, %bbE` | An `if` decided for each instance from `%k` values, literals, and `const fn` calls. Instances copy only the arm chosen. |
-| `loop.const a, b, s, %bbB` | Runs the body for `a`, `a + s`, … while below `b`, copied once per trip in an instance. Values pass between trips through memory. |
-| `%i = trip.const` | The trip of the innermost `loop.const`, at the top of its body. |
+| `loop.const %bbB` | Runs its body once per trip, copied once per trip in an instance. Values pass between trips through memory, and a `break` or `continue` in it belongs to the loop around it. |
+| `%i = iv.const s` | The loop variable of the innermost `loop.const`, `s` on the first trip, at the top of its body. |
+| `latch.const %i, n` | Ends a trip and starts the next with `n` as the loop variable. A trip that doesn't reach one is the last. |
 
 ### Bindings
 
