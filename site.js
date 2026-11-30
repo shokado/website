@@ -56,7 +56,7 @@ function rewrite(url) {
 	});
 }
 
-var BENTO_KEYWORDS = /^(fn|if|else|for|return|break|continue|kill|demote|enum|struct|type|let|const|import|export|module|using|thread|simdgroup|workgroup|partgroup|quadgroup|dispatch|storage|constant|as|domain|interface|context|with|requires|feature|in|self|any|all)$/;
+var BENTO_KEYWORDS = /^(fn|if|else|for|return|break|continue|kill|demote|enum|struct|type|let|const|import|export|module|using|thread|simdgroup|workgroup|partgroup|quadgroup|dispatch|storage|constant|as|domain|interface|with|requires|feature|in|self|any|all)$/;
 var BENTO_SPACES = /^(thread|workgroup|storage|constant)$/;
 var BENTO_KINDS = /^(array|table|layer|vector|matrix|image|texture|sampled)$/;
 var BENTO_TYPES = /^(sampler|scene|r16|r32|h32)$/;

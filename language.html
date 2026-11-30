@@ -890,16 +890,16 @@ fn hash_pixel(seed: u32) -> u32 with (frag: std::Fragment) {
 
 Callers have to pass every context a callee needs, from their own `with` clause or a `with` statement before the call. Entry points have the built-ins of their stage, and each field is checked against the stages a function can be called from.
 
-Contexts are declared like structs, with `context` in place of `struct`. Fields marked `[[context(n)]]` stand for the built-in input `n` when read through a `with` clause, whether they sit in the context or in a struct nested in it. Read any other way, they're ordinary data. The standard library declares the built-in contexts this way:
+Any struct can be a context. Fields marked `[[context(n)]]` stand for the built-in input `n` when read through a `with` clause, whether they sit in the struct itself or in a struct nested in it. Read any other way, they're ordinary data. The standard library declares the built-in contexts this way:
 
 ```bento
-export context WorkGroup {
-	[[context(15)]] count: u32x3,
-	[[context(16)]] size:  u32x3,
-	[[context(14)]] id:    u32x3,
+export struct WorkGroup {
+	[[context(17)]] count: u32x3,
+	[[context(18)]] size:  u32x3,
+	[[context(16)]] id:    u32x3,
 	thread: struct {
-		[[context(12)]] id:    u32x3,
-		[[context(13)]] index: u32,
+		[[context(14)]] id:    u32x3,
+		[[context(15)]] index: u32,
 	},
 }
 ```
@@ -917,7 +917,7 @@ export context WorkGroup {
 Fields marked `[[context(n)]]` work like static members in C++. They use no space. Reading one from any value of the struct gives the built-in. You can list built-ins next to the data of any struct. Contexts in a `with` clause are parameters like any other, passed for you: each call gets the innermost `with` statement or clause of that context in scope. Built-in fields only ever come from the stage. Contexts are read-only.
 
 ```bento
-context View {
+struct View {
 	view:       f32x4x4,
 	projection: f32x4x4,
 }
@@ -940,7 +940,7 @@ fn project(vs: Model) -> Projected {
 }
 ```
 
-Contexts are exported and imported like any other name. Calls into another module are checked against the `with` clause in its bytecode.
+Calls into another module are checked against the `with` clause in its bytecode.
 
 ## Ray tracing
 
