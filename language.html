@@ -864,7 +864,7 @@ You share varyings between the vertex output and the fragment input with `...Var
 
 ### Dual-source blending
 
-With *dual-source blending* the shader gives the blend a second color, read only by blend factors like `SRC1_COLOR`. Subpixel text uses it to blend each channel with its own coverage. Every language spells it differently:
+With *dual-source blending* the shader gives the blend a second color, read only by blend factors like `SRC1_COLOR`.
 
 | Language | Second color of attachment 0 |
 | --- | --- |
@@ -880,7 +880,7 @@ struct Subpixel {
 }
 ```
 
-Only `color(0)` has a second source, the one attachment Direct3D 12 and Metal can blend two sources into.
+Only color 0 can have a second source.
 
 ## Context parameters
 
