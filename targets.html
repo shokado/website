@@ -131,7 +131,7 @@ When SPIR-V says nothing, Vulkan lets the driver contract, reassociate, and assu
 
 AIR is the IR of Metal and close to LLVM IR. Metal is also the API closest to Shokado IR. The output is a `.metallib` for `newLibraryWithData:`, with bitcode in the format of LLVM 13 that Shokado writes itself. Math flags become LLVM fast-math flags.
 
-The environment names the platform and release the way `metal -target` does:
+The environment is the platform and release, in the same form as `metal -target`:
 
 | `--env` | AIR | Metal |
 | --- | --- | --- |

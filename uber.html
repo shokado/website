@@ -149,7 +149,7 @@ Without fog the passes are never read and both values of `Quality.Passes` lead t
 
 ## Building
 
-`bto-c` reports how many variants every entry point has. Past a limit in `bto_config.h`, a runaway count is an error that names the members contributing the most. You can build one variant with `skd-llc --entry=shade --variant=N` or all of them with `--variants`.
+`bto-c` reports how many variants every entry point has. Past a limit in `bto_config.h`, a runaway count is an error listing the members that contribute the most. You can build one variant with `skd-llc --entry=shade --variant=N` or all of them with `--variants`.
 
 The data for a variant is checked against the DAG before the IR is instantiated with it. Data no variant covers is reported with the domain or clause it breaks. The code generators never see a feature.
 

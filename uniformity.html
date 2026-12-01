@@ -133,7 +133,12 @@ Linking checks the tags again and refuses a module that changed after its import
 
 ## Barriers
 
-In Bento you don't write barriers yourself. Wherever one thread writes workgroup memory that another thread reads, Bento inserts a barrier at a point where the whole workgroup is still together. When there's no such point, it splits a branch to make one. Barriers can never end up in divergent code.
+A barrier waits for every thread of its execution scope. Bento checks that the code around each barrier is at least that uniform. A workgroup barrier where threads diverge is an error at compile time instead of a hang:
+
+```text
+error: 'std::barrier' cannot be called where threads diverge
+note: 'std::barrier' needs at least workgroup uniformity
+```
 </script>
 </body>
 </html>

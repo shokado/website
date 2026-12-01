@@ -611,6 +611,7 @@ struct Sums {
 fn reduce(cs: Sums) with (d: std::Dispatch, group: std::WorkGroup) {
 	let part: workgroup [array; 64]f32;
 	part[group.thread.index] = cs.values[d.thread.id.x];
+	std::barrier(.Workgroup, .Workgroup, std::ACQUIRE_RELEASE | std::WORKGROUP_MEMORY);
 	thread if group.thread.index == 0 {
 		let sum: f32 = 0;
 		for let i = 0; i < 64; i += 1 {
@@ -621,11 +622,11 @@ fn reduce(cs: Sums) with (d: std::Dispatch, group: std::WorkGroup) {
 }
 ```
 
-In GLSL and HLSL barriers are written by hand. In Bento you don't write them. Bento puts one before the `thread if`, where the whole workgroup is still together, and splits a branch when there's no such point.
+The barrier makes the writes to `part` visible to the reads in the `thread if`. Bento checks that the whole workgroup reaches every barrier. The same barrier inside the `thread if` is a [compile error](uniformity.html#barriers), not a hang.
 
 ### Layouts
 
-The layout a struct names applies wherever the struct goes: a buffer, a local, an argument, or an array. Arrays, vectors, and matrices are laid out one way everywhere.
+A struct's `[[layout]]` is used everywhere the struct is, whether in a buffer, a local, an argument, or an array. Arrays, vectors, and matrices have the same layout everywhere.
 
 ```bento
 [[layout(.Std140)]]
