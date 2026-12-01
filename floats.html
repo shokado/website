@@ -6,7 +6,7 @@
 	<title>Floating point · Bento</title>
 	<meta name="description" content="Floating point in Bento is strict IEEE arithmetic by default. Math flags loosen it for any block or function. One override covers the whole shader.">
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
-	<link rel="icon" href="favicon.png" type="image/png">
+	<link rel="icon" href="favicon.png" type="image/png" sizes="192x192">
 	<link rel="stylesheet" href="style.css">
 	<script src="site.js" defer></script>
 </head>
@@ -63,10 +63,11 @@ fn total(values: [array; 16]f32) -> f32 {
 
 ## Overriding everything
 
-When you genuinely don't care, or want to rule fast math out while chasing a bug, you can replace the flags of every block with `--math-flags`. With an empty list everything is strict:
+When you genuinely don't care, or want to rule fast math out while chasing a bug, you can replace the flags of every block with `--math-flags`. With `all` everything is fast, and with an empty list everything is strict:
 
 ```sh
 bto-c --math-flags=allowtransform,nonans,noinfs,nosignedzero shader.bento
+bto-c --math-flags=all shader.bento
 skd-llc --math-flags= shader.sbc
 ```
 
