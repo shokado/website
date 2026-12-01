@@ -15,7 +15,7 @@
 <script type="text/markdown">
 # Uniformity
 
-GPU threads run in groups that move in lockstep. Some operations only work when every thread of the group is there. Derivatives come from the neighboring pixels of a quad, barriers are waited on by the whole workgroup, and subgroup operations exchange values across a simdgroup. In GLSL and HLSL breaking one of these rules is undefined behavior or a hang. Bento proves them during compilation.
+GPU threads run in groups that move in lockstep. Some operations only work when every thread of the group is there. Derivatives come from the neighboring pixels of a quad, barriers are waited on by the whole workgroup, and subgroup operations exchange values across a simdgroup. In GLSL and HLSL breaking one of these rules is undefined behavior. Bento proves them during compilation.
 
 ## Ladder
 
@@ -133,7 +133,7 @@ Linking checks the tags again and refuses a module that changed after its import
 
 ## Barriers
 
-A barrier waits for every thread of its execution scope. Bento checks that the code around each barrier is at least that uniform. A workgroup barrier where threads diverge is an error at compile time instead of a hang:
+Every thread in a barrier's scope has to execute it. Bento reports a workgroup barrier where threads have diverged as a compile error:
 
 ```text
 error: 'std::barrier' cannot be called where threads diverge

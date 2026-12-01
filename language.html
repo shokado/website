@@ -622,7 +622,7 @@ fn reduce(cs: Sums) with (d: std::Dispatch, group: std::WorkGroup) {
 }
 ```
 
-The barrier makes the writes to `part` visible to the reads in the `thread if`. Bento checks that the whole workgroup reaches every barrier. The same barrier inside the `thread if` is a [compile error](uniformity.html#barriers), not a hang.
+The barrier is there so the reads in the `thread if` see the writes to `part`. Every thread in the workgroup has to execute it. The same barrier inside the `thread if` is a [compile error](uniformity.html#barriers).
 
 ### Layouts
 

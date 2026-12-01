@@ -91,7 +91,7 @@ Templates are generic functions with a body, listed after the other functions an
 | `if.const c, %bbT, %bbE` | An `if` decided for each instance from `%k` values, literals, and `const fn` calls. Instances copy only the arm chosen. |
 | `loop.const %bbB` | Runs its body once per trip, copied once per trip in an instance. Values pass between trips through memory. `break` and `continue` in it belong to the loop around it. |
 | `%i = iv.const s` | The loop variable of the innermost `loop.const`, `s` on the first trip, at the top of its body. |
-| `latch.const %i, n` | Ends a trip and starts the next with `n` as the loop variable. A trip that doesn't reach one is the last. |
+| `latch.const %i, n` | Ends a trip and starts the next with `n` as the loop variable. A trip that runs no `latch.const` is the last. |
 
 ### Bindings
 

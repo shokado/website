@@ -38,7 +38,7 @@ dse, rle
 bits
 : Operations that only change bits nothing reads are dropped. `(a | b << 16) & 0xffff` becomes `a & 0xffff`. `-x` goes when only the exponent of the result is read.
 dce
-: Mark and sweep, as in LLVM's ADCE. Even values that only feed each other around a loop are removed. Functions and globals that nothing exported reaches are removed too.
+: Mark and sweep, as in LLVM's ADCE. Even values that only feed each other around a loop are removed. Functions and globals that exports don't use, even indirectly, are removed too.
 narrow
 : Aggregates loaded only to read a few members become loads of just those members.
 

@@ -154,7 +154,7 @@ Storage buffers are raw buffers and support every layout. Constant buffers are r
 
 Constant buffers are std140 uniform blocks and storage buffers are std140 or std430 buffer blocks. GLSL has no scalar layout.
 
-GLSL has no math flags. The float results of every block without `allowtransform` are `precise` instead. `precise` reaches everything that feeds the value. Fast arithmetic that flows into strict code turns strict as well.
+GLSL has no math flags. The float results of every block without `allowtransform` are `precise` instead. `precise` applies to everything that feeds the value. Fast arithmetic that flows into strict code turns strict as well.
 
 GLSL reserves names starting with `gl_` or containing `__`. Shokado writes `light::shade` as `light_shade`, `gl_ray` as `glx_ray`, and `a__b` as `a_x_b`. Names that clash get a suffix.
 
