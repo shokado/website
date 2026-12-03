@@ -99,7 +99,7 @@ Templates are generic functions with a body, listed after the other functions an
 | Binding | Allowed on | Meaning |
 | --- | --- | --- |
 | `attribute n` | vertex inputs | Vertex attribute `n`. |
-| `location n` | fragment inputs, vertex outputs | Varying `n`, with `Flat`, `NoPerspective`, or `Centroid` unless smooth. |
+| `location n` | fragment inputs, vertex outputs | Varying `n`, with `Flat` or `NoPerspective` unless smooth and `Centroid` or `Sample` unless at the center of a pixel. |
 | `color n` | fragment outputs | Color attachment `n`, with `index 1` for dual-source blending. |
 | `storage n`, `constant n` | bound globals | Storage or constant buffer. |
 | `image n` | bound globals | Storage image. |

@@ -818,7 +818,7 @@ Entry points are declared with `[[stage(...)]]` and one of `.Vertex`, `.Fragment
 | `storage(n)`, `constant(n)` | input | storage and constant buffers |
 | `image(n)`, `texture(n)`, `sampler(n)` | input | images, textures and sampled textures, and samplers |
 | `scene(n)` | input | ray tracing scene |
-| `interpolate(.Smooth \| .Flat \| .NoPerspective \| .Centroid)` | varying | interpolation, flat for integers |
+| `interpolate(.Smooth \| .Flat \| .NoPerspective, .Center \| .Centroid \| .Sample)` | varying | interpolation, flat for integers, at the center of a pixel unless another place is given second. A fragment shader is run once for each sample when a value interpolated at each `.Sample` is read in it. |
 
 Every kind of resource is numbered separately from 0: `constant(0)` and `storage(0)` are two different buffers. How the numbers map onto each API is in [Bindings](targets.html#bindings).
 
