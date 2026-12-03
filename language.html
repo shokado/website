@@ -599,7 +599,7 @@ bump(&particles[i].speed);
 let h = particles[i].height() + local.height();
 ```
 
-Buffers, workgroup memory, and images can be passed to functions. Workgroup memory is declared with `let` and starts out undefined.
+Buffers, workgroup memory, and images can be passed to functions. Workgroup memory is declared with `let` and starts out undefined. You can limit the workgroup memory of a compute entry point to `n` bytes with `[[workgroup_limit(n)]]`. Each declaration in the entry point and in the functions called from it is counted once.
 
 ```bento
 struct Sums {
@@ -1032,6 +1032,8 @@ stage(.Vertex | .Fragment | .Compute | .Task | .Mesh)
 : entry point for that stage
 workgroup_size(x, y, z)
 : workgroup size of a compute, task, or mesh entry point, with missing dimensions 1
+workgroup_limit(n)
+: bytes of workgroup memory allowed in a compute entry point. More than 32 KB is allowed in Direct3D 12 with a limit from Shader Model 6.10.
 early_depth_test
 : depth and stencil testing before a fragment entry point runs
 math(.Reassoc, .Contract, .Transform, .NoNaNs, .NoInfs, .NoSignedZeros)

@@ -73,6 +73,7 @@ template @lerp[T: Floating, N: u32]([vector; N]T, [vector; N]T, T) -> [vector; N
 | binding before a parameter, `[…]` after the result | Inputs and outputs of an entry point, as in `location 0 Flat`. |
 | `internal`, `export`, `import` | Linkage. Imported functions have no body. |
 | `Vertex`, `Fragment`, `Compute x y z` | Stage of an entry point, with the workgroup size for compute. |
+| `workgroup_limit n` | Bytes of workgroup memory allowed in a compute entry point. Missing means no limit. |
 | `dispatch`, `workgroup`, `simdgroup` | Least uniform region the function may be called from. Missing means `thread`. |
 | `for Vertex,Fragment` | Stages the function may be called from. Missing means every stage. A function that uses a fragment-only instruction (the derivatives, sampling at an implicit level, `demote`, `ishelperlane`, or `kill`) can only be called from `Fragment`. |
 | `opcode n` | Primitive. Calls become instruction `n` on the types of the call. |

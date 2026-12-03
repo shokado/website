@@ -124,7 +124,7 @@ skd-llc opt.sbc --opt --entry=grade -o grade.comp
 skd-llc opt.sbc --opt --entry=gray -o gray.frag
 skd-llc opt.sbc --opt --target=spirv --env=vulkan1.3 --entry=grade -o grade.spv
 skd-llc opt.sbc --opt --target=air --env=ios17 --entry=grade -o grade.metallib
-skd-llc opt.sbc --opt --target=dxil --entry=grade -o grade.dxil
+skd-llc opt.sbc --opt --target=dxil --env=sm6.10 --entry=grade -o grade.dxil
 ```
 
 ### Checking, inspecting, and stripping

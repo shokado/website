@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | SPIR-V | Vulkan 1.0 to 1.4, and OpenGL 4.5 | `spirv` |
 | AIR | Metal 3 and 4 on macOS, iOS, tvOS, and visionOS | `air` |
-| DXIL | Direct3D 12 from Shader Model 6.9 | `dxil` |
+| DXIL | Direct3D 12 Shader Model 6.9 and 6.10 | `dxil` |
 | GLSL 4.50, GLSL ES 3.10 | OpenGL drivers without SPIR-V | `glsl` |
 | VM | running the IR on the CPU | `vm` |
 | C | rebuilding a module through the library | `bto` |
@@ -31,7 +31,7 @@ Shokado generates one entry point at a time for a GPU and the whole module for i
 
 Every option is a flag of `skd-llc` and a field of `SKDGenOptions`. They come in three kinds:
 
-- What to generate and where it runs: `--entry`, `--env` for Vulkan, OpenGL, or Metal, `--spirv=1.N`, and `--es` for GLSL ES.
+- What to generate and where it runs: `--entry`, `--env` for Vulkan, OpenGL, Metal, or Direct3D 12, `--spirv=1.N`, and `--es` for GLSL ES.
 - What the device has: `--vk-` and `--gl-` flags named after a feature or an extension, such as `--vk-maintenance9` or `--gl-shader-integer-functions2`. Each one turns off the lowering that stands in for a missing instruction and lets the generator emit the native one. Hosts compiling on the machine the shader runs on should fill these in from what the driver reports for target-specific optimizations.
 - `--math-flags`, which replaces the math flags of every block to check a shader strict or fast.
 
@@ -46,6 +46,7 @@ Here are some examples of what Shokado will polyfill:
 - Floating-point atomics on targets without an extension for them.
 - Clustered simdgroup reductions.
 - Inclusive scans and shuffles up, down, and by xor in Direct3D 12.
+- Simdgroup ids and counts in Direct3D 12 before Shader Model 6.10.
 - Atomic loads and stores in GLSL.
 - `min3`, `max3`, and `med3` with a defined result for NaN.
 - HLSL's `msad4` and its packed byte and half dot products in Vulkan, OpenGL, and Metal.
@@ -144,7 +145,18 @@ Simulators add `-simulator` to the `ios`, `tvos`, and `xros` names. Mac Catalyst
 
 ## DXIL for Direct3D 12
 
-The output is a `.dxil` container ready for `D3D12_SHADER_BYTECODE`. It passes the DXIL validator, signatures and checksum included, with no DXC or Windows SDK involved. The minimum is Shader Model 6.9 and vectors stay vectors. vkd3d-proton needs dxil-spirv at commit 139467f or later.
+The output is a `.dxil` container ready for `D3D12_SHADER_BYTECODE`. It passes the DXIL validator, signatures and checksum included, with no DXC or Windows SDK involved. Vectors stay vectors. vkd3d-proton needs dxil-spirv at commit 139467f or later.
+
+The environment is the shader model:
+
+| `--env` | Shader Model | DXIL |
+| --- | --- | --- |
+| `sm6.9`, the default | 6.9 | 1.9 |
+| `sm6.10` | 6.10 | 1.10 |
+
+Simdgroup ids and counts are native from `sm6.10`. Before it they're computed with a counter in workgroup memory.
+
+Up to 32 KB of workgroup memory is allowed in DXIL without a limit. From `sm6.10` you can raise it with `[[workgroup_limit(n)]]` on the entry point. Before `sm6.10` the limit is only checked at compile time. An entry point is refused when the DXIL layout of the workgroup memory is over the limit. That can happen within the limit in Bento because `b8` and `b16` are 4 bytes each in DXIL.
 
 Storage buffers are raw buffers and support every layout. Constant buffers are read by 16-byte rows and support every layout whose fields stay inside a row, as std140 and std430 always do. LLVM 3.7 has no flag for `allowcontract` or `allowreassoc` and those two are dropped. `Vertex.index` and `Vertex.instance` add `StartVertexLocation` and `StartInstanceLocation` and count from the base of the draw, as in Vulkan and Metal.
 
