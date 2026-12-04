@@ -75,13 +75,16 @@ Every kind of resource is numbered on its own from 0. The shaders expect them in
 
 | Bento | Vulkan | Direct3D 12 | Metal | OpenGL |
 | --- | --- | --- | --- | --- |
-| `constant(n)` | set 0, binding `n` | `register(bn, space0)` | `[[buffer(n)]]` | uniform block binding `n` |
-| `storage(n)` | set 0, binding `C + n` | `register(un, space0)` | `[[buffer(C + n)]]` | storage block binding `n` |
+| `immediate(n)` | push constants, at byte `n` | root constants at `register(b0, space0)`, at byte `n` | `[[buffer(0)]]` with `setBytes`, at byte `n` | uniform block binding 0, at byte `n` |
+| `constant(n)` | set 0, binding `n` | `register(b(I + n), space0)` | `[[buffer(I + n)]]` | uniform block binding `I + n` |
+| `storage(n)` | set 0, binding `C + n` | `register(un, space0)` | `[[buffer(I + C + n)]]` | storage block binding `n` |
 | `texture(n)` | set 1, binding `n` | `register(tn, space1)` | `[[texture(n)]]` | texture unit `n` |
 | `image(n)` | set 1, binding `T + n` | `register(un, space1)` | `[[texture(T + n)]]` | image unit `n` |
 | `sampler(n)` | set 2, binding `n` | `register(sn, space2)` | `[[sampler(n)]]` | an error |
 
-`C` and `T` are one more than the highest `constant(n)` and `texture(n)` used by any entry point in the module. With those two counts you know every binding without reflection.
+`C` and `T` are one more than the highest `constant(n)` and `texture(n)` used by any entry point in the module, and `I` is 1 when any entry point in the module has immediates. With those three counts you know every binding without reflection.
+
+The immediates of a module are one block, with each at the byte offset given. Every immediate at an offset has the same type in the module and none overlap. GLSL ES has no offsets in uniform blocks and refuses immediates.
 
 - Vulkan: set 3 contains the descriptor arrays of stored handles. Leave out sets nothing uses. Give an unused set before a used one an empty layout.
 - Direct3D 12: a sampled texture at `texture(n)` is the SRV at `tn` and the sampler at `sn` of space 1. Vertex attributes are `TEXCOORD` with index `n`.

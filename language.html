@@ -816,6 +816,7 @@ Entry points are declared with `[[stage(...)]]` and one of `.Vertex`, `.Fragment
 | `depth`, `depth(.Greater \| .Less)` | fragment output | depth, optionally promised to be only greater or only less than the rasterized depth to allow early depth testing |
 | `sample_mask` | fragment output | the samples the fragment covers, ANDed with the rasterizer's |
 | `storage(n)`, `constant(n)` | input | storage and constant buffers |
+| `immediate(n)` | input | data given with the draw or dispatch, at byte `n` of one block for the module |
 | `image(n)`, `texture(n)`, `sampler(n)` | input | images, textures and sampled textures, and samplers |
 | `scene(n)` | input | ray tracing scene |
 | `interpolate(.Smooth \| .Flat \| .NoPerspective, .Center \| .Centroid \| .Sample)` | varying | interpolation, flat for integers, at the center of a pixel unless another place is given second. A fragment shader is run once for each sample when a value interpolated at each `.Sample` is read in it. |

@@ -102,6 +102,7 @@ Templates are generic functions with a body, listed after the other functions an
 | `location n` | fragment inputs, vertex outputs | Varying `n`, with `Flat` or `NoPerspective` unless smooth and `Centroid` or `Sample` unless at the center of a pixel. |
 | `color n` | fragment outputs | Color attachment `n`, with `index 1` for dual-source blending. |
 | `storage n`, `constant n` | bound globals | Storage or constant buffer. |
+| `immediate n` | bound globals | Immediate data at byte `n` of the block the immediates of a module are gathered in. |
 | `image n` | bound globals | Storage image. |
 | `texture n` | bound globals | Texture or sampled texture. |
 | `sampler n` | bound globals | Sampler, in Vulkan and Metal. |
