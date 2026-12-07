@@ -61,6 +61,19 @@ fn total(values: [array; 16]f32) -> f32 {
 }
 ```
 
+## Invariant vertex outputs
+
+Multi-pass rendering often needs two vertex shaders to produce bit-identical clip positions (for a depth pre-pass and a shading pass) even when the rest of the shader uses fast math. Mark any vertex output field `[[invariant]]`:
+
+```bento
+struct Projected {
+	[[position, invariant]] position: f32x4,
+	[[location(0)]]         uv:       f32x2,
+}
+```
+
+The optimizer skips fast-math rewrites on the operations feeding an `invariant` output. Each target preserves it in its own way: `Invariant` decorations in SPIR-V, `invariant` qualifiers in GLSL, `air.invariant` on `position` in Metal, and strict float arithmetic along the backward slice in DXIL.
+
 ## Overriding everything
 
 When you genuinely don't care, or want to rule fast math out while chasing a bug, you can replace the flags of every block with `--math-flags`. With `all` everything is fast, and with an empty list everything is strict:

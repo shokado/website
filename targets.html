@@ -124,6 +124,8 @@ Where there's a heap, a stored handle and a slot are the same number. Structs bo
 
 Buffers use the layout of their type. std430 constant buffers need `--vk-uniform-buffer-standard-layout` and scalar buffers `--vk-scalar-block-layout`, except in `vulkan1.4`. OpenGL supports std140 constant buffers and std140 or std430 storage buffers. Capabilities and extensions are only declared when something uses them. `texture(n)` bindings are combined image samplers for `[sampled; N]T` and sampled images for `[texture; N]T`.
 
+Storage images declared with a `format(...)` attribute emit their format directly on `OpTypeImage`, avoiding `StorageImageReadWithoutFormat` and `StorageImageWriteWithoutFormat`. The 13 core formats need no extra capability; the 26 extended formats (`RG`, 8- and 16-bit `R`, 16-bit normalized `RGBA`, `R11G11B10`, and `RGB10A2`) declare `StorageImageExtendedFormats`. Images with `format(.NONE)` or no `format` attribute leave the format `Unknown` and declare `StorageImageReadWithoutFormat` or `StorageImageWriteWithoutFormat` as accessed.
+
 ### Float controls
 
 When SPIR-V says nothing, Vulkan lets the driver contract, reassociate, and assume no NaNs or infinities on every float instruction. Shokado IR is strict unless a block has math flags. The SPIR-V has to say so:
@@ -165,7 +167,9 @@ Storage buffers are raw buffers and support every layout. Constant buffers are r
 
 ## GLSL
 
-`--es` writes GLSL ES 3.10 with `GL_OES_gpu_shader5` instead of GLSL 4.50. Shaders with 1D images, 64-bit integers, or images read without a format can't be generated as GLSL ES.
+`--es` writes GLSL ES 3.10 with `GL_OES_gpu_shader5` instead of GLSL 4.50. Shaders with 1D images, 64-bit integers, extended image formats, or images read without a format can't be generated as GLSL ES. In GLSL ES, read-write storage images are only allowed with `r32f`, `r32i`, or `r32ui`.
+
+On desktop GLSL, images with an explicit `format(...)` write `layout(binding = n, fmt)` and need no extension. Reading an image with `format(.NONE)` or no `format` requires `GL_EXT_shader_image_load_formatted`. Image atomics require a single-channel 32-bit format (`(.R, .F32)`, `(.R, .I32)`, `(.R, .U32)`, or `.NONE`).
 
 Constant buffers are std140 uniform blocks and storage buffers are std140 or std430 buffer blocks. GLSL has no scalar layout.
 
@@ -183,14 +187,15 @@ GLSL reserves names starting with `gl_` or containing `__`. Shokado writes `ligh
 
 ## Generating from code
 
-Generating any target is one call with its name. It runs the lowering passes the target needs, the optimizer with the passes in `options.opt`, and the generator:
+Generating any target is one call with `SKDGenOptions`. It runs the lowering passes the target needs, the optimizer with the passes in `options.opt`, and the generator:
 
 ```c
 SKDGenOptions options = skd_gen_default_options();
+options.target = SKD_STRING("SPIRV");
 options.entry = SKD_STRING("main");
 options.environment = SKD_STRING("vulkan1.3");
 options.opt = SKD_OPT_ALL;
-status = skd_gen(SKD_STRING("SPIRV"), &module, &options, &out.stream, &context);
+status = skd_gen(&options, &module, &out.stream, &context);
 ```
 
 Lowering rewrites the module in place and drops its templates. Hosts generating for several targets give each one a copy from `skd_ir_module_clone`. `skd_gen_lower` runs only the lowering. The output goes to a buffer, a file, or a stream of your own.

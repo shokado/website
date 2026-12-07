@@ -42,7 +42,7 @@ dce
 narrow
 : Aggregates loaded only to read a few members become loads of just those members.
 
-Passes are internal to the library. Hosts run them through `skd_opt` with a set of flags.
+Passes are internal to the library. Hosts run them through `skd_opt` with `SKDOptOptions` (or `NULL` to run all passes).
 
 ## Algebra
 

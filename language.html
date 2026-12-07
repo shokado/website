@@ -669,6 +669,27 @@ fn swap(cs: Blit) with (d: std::Dispatch) {
 }
 ```
 
+#### Image formats
+
+An `[[image(n)]]` binding can declare its storage pixel format with `format(...)`:
+
+```bento
+struct Images {
+	[[image(0), format(.RGBA, .F16)]]    albedo: [image; 2]f32,
+	[[image(1), format(.RGBA, .UNORM8)]] color:  [image; 2]f32,
+	[[image(2), format(.R, .U32)]]       marks:  [image; 2]u32,
+	[[image(3), format(.R11G11B10)]]     hdr:    [image; 2]f32,
+	[[image(4), format(.RGB10A2)]]       packed: [image; 2]u32,
+	[[image(5), format(.NONE)]]          raw:    [image; 2]f32,
+}
+```
+
+- **Channel + encoding** (two arguments): `.R`, `.RG`, or `.RGBA` paired with `.F32`, `.F16`, `.I32`, `.I16`, `.I8`, `.U32`, `.U16`, `.U8`, `.UNORM16`, `.UNORM8`, `.SNORM16`, or `.SNORM8`.
+- **Packed formats** (one argument): `.R11G11B10` (unsigned 11/11/10-bit float, `f32` images only) and `.RGB10A2` (`f32` gives `rgb10_a2` unorm, `u32` gives `rgb10_a2ui`).
+- **Unformatted**: `format(.NONE)` (same as omitting `format`). On SPIR-V this declares `StorageImageReadWithoutFormat` / `StorageImageWriteWithoutFormat` as accessed; on desktop GLSL reading it requires `GL_EXT_shader_image_load_formatted`.
+
+The format must match the image's texel scalar type (`f32`, `i32`, or `u32`). Image atomics only allow single-channel 32-bit formats (`(.R, .F32)`, `(.R, .I32)`, `(.R, .U32)`, or `.NONE`). GLSL ES supports the 13 core formats and refuses extended ones or unformatted reads.
+
 Textures and sampled textures are bound with `texture(n)`. You read a texel by indexing one, at level 0 or at a level written after the coordinates as in `t[x, y, level]`, much like `texelFetch` in GLSL. Cubes are written `[sampled; 6]f32`.
 
 ```bento
@@ -818,8 +839,10 @@ Entry points are declared with `[[stage(...)]]` and one of `.Vertex`, `.Fragment
 | `storage(n)`, `constant(n)` | input | storage and constant buffers |
 | `immediate(n)` | input | data given with the draw or dispatch, at byte `n` of one block for the module |
 | `image(n)`, `texture(n)`, `sampler(n)` | input | images, textures and sampled textures, and samplers |
+| `format(.R \| .RG \| .RGBA, encoding)`, `format(.R11G11B10 \| .RGB10A2 \| .NONE)` | `image(n)` | storage image pixel format, validated against the image's texel type |
 | `scene(n)` | input | ray tracing scene |
 | `interpolate(.Smooth \| .Flat \| .NoPerspective, .Center \| .Centroid \| .Sample)` | varying | interpolation, flat for integers, at the center of a pixel unless another place is given second. A fragment shader is run once for each sample when a value interpolated at each `.Sample` is read in it. |
+| `invariant` | vertex output | keeps the expression feeding this output strict and identical across shaders, for multi-pass depth matching |
 
 Every kind of resource is numbered separately from 0: `constant(0)` and `storage(0)` are two different buffers. How the numbers map onto each API is in [Bindings](targets.html#bindings).
 

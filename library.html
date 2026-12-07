@@ -98,42 +98,44 @@ int main(int argc, char** argv) {
 	const SKDSystem system = { NULL, &heap, &random, NULL, NULL };
 	const SKDReporter reporter = { display, NULL };
 	SKDContext context;
-	BTOParser parser;
 	BTOAST ast;
 	SKDIRModule module;
-	SKDOptStats stats;
 	SKDBufferStream out;
 	SKDString code = { NULL, 0 };
 
 	if (!skd_context_init(&context, &system, &reporter)) {
 		return 1;
 	}
-	bto_ast_init(&ast, &context);
-	skd_ir_module_init(&module, &context);
-	bto_parse_init(&parser, &ast);
 	skd_buffer_stream_init(&out, NULL, &heap);
 
-	SKDGenOptions options = skd_gen_default_options();
-	options.entry = SKD_STRING("main");
-	options.opt = SKD_OPT_ALL;
+	BTOParseOptions parse = bto_parse_default_options();
+	parse.name = SKD_STRING("checker.bento");
+	parse.source = SKD_STRING(SOURCE);
 
-	SKDStatus status = bto_parse(&parser, SKD_STRING("checker.bento"),
-		SKD_STRING(SOURCE), &context);
-	if (status == SKD_STATUS_OK)
-		status = bto_sema(&ast, NULL, 0, &module, 0, &context);
-	if (status == SKD_STATUS_OK)
-		status = skd_opt(&module, SKD_OPT_ALL, &stats, &context);
-	SKDString name = skd_string_make((SKDUint8*)target, strlen(target));
-	if (status == SKD_STATUS_OK)
-		status = skd_gen(name, &module, &options, &out.stream, &context);
+	SKDStatus status = bto_parse(&parse, &ast, &context);
+	if (status == SKD_STATUS_OK) {
+		BTOCompileOptions compile = bto_compile_default_options();
+		compile.ast = &ast;
+		status = bto_compile(&compile, &module, &context);
+		if (status == SKD_STATUS_OK)
+			status = skd_opt(NULL, &module, NULL, &context);
+		if (status == SKD_STATUS_OK) {
+			SKDGenOptions gen = skd_gen_default_options();
+			gen.target = skd_string_make((SKDUint8*)target, strlen(target));
+			gen.entry = SKD_STRING("main");
+			gen.opt = SKD_OPT_ALL;
+			status = skd_gen(&gen, &module, &out.stream, &context);
+		}
+		skd_ir_module_fini(&module);
+	}
+	bto_ast_fini(&ast);
+
 	if (status == SKD_STATUS_OK)
 		status = skd_buffer_stream_result(&out, &code);
 	if (status == SKD_STATUS_OK)
 		fwrite(code.buffer, 1, code.length, stdout);
 
 	skd_buffer_stream_fini(&out);
-	skd_ir_module_fini(&module);
-	bto_ast_fini(&ast);
 	skd_context_fini(&context);
 	return status == SKD_STATUS_OK ? 0 : 1;
 }
@@ -146,24 +148,26 @@ cc -std=c11 -Wall -Wextra -pedantic embed.c -o embed
 
 ## Public stages
 
-Every stage of the compiler is public.
+Every stage of the compiler is public. Every pipeline call takes `(&options, &out, &context)` — options hold inputs only and come from a `*_default_options()` helper, and `SKDContext*` is always last. Calls that produce a new object (`bto_parse`, `bto_compile`, `skd_link`) initialize it whether or not they succeed, so you always finalize it afterward.
 
 | Stage | Entry points |
 | --- | --- |
 | Context | `skd_context_init`, `skd_context_fini`, `skd_acquire_scratch`, `skd_release_scratch` |
 | Lexer | `bto_lex_init`, `bto_lex_next` |
-| Parser | `bto_parse_init`, `bto_parse`, `bto_ast_print`, `bto_ast_find` |
-| Checker | `bto_sema` to check a tree and build its IR |
-| IR | `skd_ir_module_init`, the builder, the editor, `skd_ir_print`, `skd_ir_strip` |
+| Parser | `bto_parse` (parses and type-checks into a self-contained `BTOAST`), `bto_parse_syntax`, `bto_ast_print`, `bto_ast_find`, `bto_ast_fini` |
+| Checker | `bto_sema` to run semantic analysis on an already-parsed AST |
+| Compiler | `bto_compile` to build IR, instantiate generics, and promote locals into an `SKDIRModule` |
+| IR | `skd_ir_module_init`, `skd_ir_module_clone`, the builder, the editor, `skd_ir_print`, `skd_ir_strip` |
 | Bytecode | `skd_ir_image_write`, `skd_ir_image_read` |
 | Verifier | `skd_ir_verify` |
-| Linker | `skd_link` |
-| Optimizer | `skd_opt`, with passes chosen by flags |
-| Generators | `skd_gen`, which lowers, optimizes, and generates for a target by name |
-| VM | `skd_vm_load`, `skd_vm_call` |
+| Linker | `skd_link` with `SKDLinkOptions` |
+| Instantiator | `skd_ir_instantiate` with `SKDIRInstantiateOptions` |
+| Optimizer | `skd_opt` with `SKDOptOptions` and optional `SKDOptStats` |
+| Generators | `skd_gen` and `skd_gen_lower` with `SKDGenOptions` |
+| VM | `skd_vm_loader_init` with `SKDVMOptions`, `skd_vm_load`, `skd_vm_call` |
 | Streams | memory, file, and growing buffer streams |
 
-Imports are modules in memory. To use a prebuilt module such as `std.sbc`, read the file yourself, load it with `skd_ir_image_read`, verify it, and pass it to `bto_sema` as an import. Then link the two with `skd_link` and optimize and generate as above.
+Imports are modules in memory. To use a prebuilt module such as `std.sbc`, read the file yourself, load it with `skd_ir_image_read`, verify it, and pass it in `BTOParseOptions.imports` (or supply a `BTOImport` closure in `BTOParseOptions.import` to load imports on demand). Compile with `bto_compile`, link the modules with `skd_link`, then optimize with `skd_opt` and generate with `skd_gen`.
 
 ## Memory
 
