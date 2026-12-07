@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Compiler and editors · Bento</title>
-	<meta name="description" content="The Bento compiler and language server: diagnostics with notes, fixes, and hints, and editor support for VS Code and Sublime Text.">
+	<meta name="description" content="The Bento compiler and language server: diagnostics with notes, fixes, and hints, and editor support for VS Code, Sublime Text, and Zed.">
 	<link rel="icon" href="favicon.svg" type="image/svg+xml">
 	<link rel="icon" href="favicon.png" type="image/png" sizes="192x192">
 	<link rel="stylesheet" href="style.css">
@@ -66,12 +66,13 @@ Generics are checked once and the first error points at `third` itself rather th
 
 ## Editor support
 
-VS Code and Sublime Text share one TextMate grammar and can both run `bto-lsp`:
+VS Code and Sublime Text share a TextMate grammar, Zed uses a Tree-sitter grammar (built with `python3 tools/zed.py`), and all three run `bto-lsp`:
 
 | Editor | Package | Language server |
 | --- | --- | --- |
 | VS Code | `editors/vscode` | through the extension |
 | Sublime Text | `editors/sublime` | through the LSP package |
+| Zed | `editors/zed` | through the extension |
 
 `bto-lsp` publishes the diagnostics of `bto-c` on every change and supports hover with types and `///` doc comments, go to definition, and the document outline. The README of each package describes the setup.
 </script>
